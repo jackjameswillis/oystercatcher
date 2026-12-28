@@ -245,7 +245,9 @@ export function runBash({
       const rawErr = collect(errChunks);
       const code = exitInfo?.code;
       const sig = exitInfo?.signal;
-      const exitCode = code ?? (timedOut ? 124 : sig ? 137 : -1);
+      // A timed-out command always reports 124 (on Windows the killed shell
+      // may report an exit code of 1 instead of a signal).
+      const exitCode = timedOut ? 124 : (code ?? (sig ? 137 : -1));
       let stdout = truncateTail(rawOut, maxOutputBytes);
       let stderr = truncateTail(rawErr, maxOutputBytes);
       if (timedOut) {
