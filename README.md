@@ -56,13 +56,15 @@ npm start          # tray app (electron . --no-sandbox)
 | `Ctrl+Alt+C` | Tap to start/stop recording → transcribe to clipboard (no LLM/session) |
 
 There is no recording time limit. **Click the bird in the tray / menu bar** to open the
-hotkeys panel: click a shortcut, press the new combination (for example `Cmd+Shift+Space`
-or `F8`), then Save. Changes re-register immediately (conflicts are reported inline and
-the previous bindings are restored) and persist to
+settings panel, which has two tabs: **Hotkeys** and **Model** (see
+[Custom endpoint](#model-config-vendor-from-npm-run-setup-dev-fallback-liquid-omni) below).
+On the Hotkeys tab, click a shortcut, press the new combination (for example
+`Cmd+Shift+Space` or `F8`), then Save. Changes re-register immediately (conflicts are
+reported inline and the previous bindings are restored) and persist to
 `~/.config/oystercatcher/settings.json` (`{"hotkeys": {"toggle": "...", ...}}`; an empty
 string disables a shortcut; Defaults resets to the platform defaults). Esc cancels
 recording, Delete clears a shortcut. On macOS left-click opens the panel and right-click
-shows the tray menu; on Linux/Windows the tray menu's **Hotkeys…** item opens it too
+shows the tray menu; on Linux/Windows the tray menu's **Settings…** item opens it too
 (Linux AppIndicator trays only open the menu on click). **Super-based chords are not
 usable on GNOME Wayland** — the shell intercepts Super keys before the app's
 global shortcut sees them (verified 2026-12-28: plain `Super+A` and
@@ -114,7 +116,8 @@ src/main/
   prompt.js     byte-stable system prompt builder (platform-aware, installed-apps hint)
   installedapps.js  installed desktop app hint (.desktop / .app / Start Menu scan)
   clipboard.js  reliable clipboard write (wl-copy on Wayland, Electron clipboard elsewhere)
-  settings.js   hotkey settings panel window (tray click / Hotkeys…) + IPC
+  settings.js   settings panel window (tray click / Settings…): hotkeys + model tabs, IPC
+  llm.js        model provider helpers: URL normalisation, validation, remote probes
   hotkeys.js    globalShortcut registration/re-registration (returns conflicts)
   transcriber.js Cohere Transcribe 2 Nano via transcribe-cpp (resident session)
   server.js     llama-server supervisor (LFM3-1.7B, health, restart) + chat API helper
@@ -126,7 +129,7 @@ src/main/
 src/renderer/
   audio-host.*  getUserMedia → AudioWorklet → 16 kHz mono PCM16 WAV
   toast.*       status card UI (Electron fallback toast)
-  settings.*    hotkey panel UI (shortcut recorder + Save/Defaults)
+  settings.*    settings panel UI (hotkey recorder + Model tab + Save/Defaults)
 src/helpers/
   accelerators.mjs  key event → Electron accelerator, validation (shared/tests)
   notify.mjs        toast payload → notify-send args (Hyprland native toasts; shared/tests)
@@ -152,7 +155,9 @@ Per-OS user dirs: Linux XDG (`~/.config`, `~/.local/share`), macOS
 `~/Library/Application Support/oystercatcher`, Windows `%APPDATA%\oystercatcher`.
 Env overrides: `OYSTER_VENDOR_DIR`, `OYSTER_CONFIG_DIR`, `OYSTER_DATA_DIR`,
 `OYSTER_AUDIT_LOG`, `OYSTER_ASR_MODEL`, `OYSTER_ASR_LANG`, `OYSTER_MODEL_DIR`,
-`OYSTER_LLAMA_BIN`, `OYSTER_PORT`, `OYSTER_LOG_DIR`.
+`OYSTER_LLAMA_BIN`, `OYSTER_PORT`, `OYSTER_LOG_DIR`, `OYSTER_MODEL_PROVIDER`,
+`OYSTER_MODEL_URL`, `OYSTER_MODEL_NAME`, `OYSTER_MODEL_API_KEY` (settings.json values
+take precedence over env).
 
 - **ASR:** Cohere Transcribe 2 Nano Q4_K_M (`models/cohere/cohere-transcribe-2.0-nano-Q4_K_M.gguf`,
   335 MB, Apache-2.0) via the `transcribe-cpp` Node binding, CPU backend, 4 threads,
@@ -173,6 +178,29 @@ Env overrides: `OYSTER_VENDOR_DIR`, `OYSTER_CONFIG_DIR`, `OYSTER_DATA_DIR`,
 - **Tools:** single `bash` tool (PowerShell on Windows) → shell via `/bin/bash -lc`, max 5
   iterations, 30 s timeout, 4 KB output truncation, one repair retry on empty/invalid args,
   env scrubbed of obvious secrets, cwd = home.
+- **Custom endpoint (bring your own model):** in the bird panel → **Model**, choose
+  *Custom OpenAI-compatible endpoint*, pick a **Provider** preset — **OpenCode Go**
+  (`https://opencode.ai/inference/go/openai/v1`), OpenCode Console (pay-as-you-go),
+  OpenAI, OpenRouter, Ollama (`http://localhost:11434/v1`), LM Studio
+  (`http://localhost:1234/v1`), or *Custom endpoint…* — which auto-fills the endpoint URL.
+  Enter an optional API key; the **Model** dropdown loads itself from
+  `GET <baseUrl>/models` automatically (debounced as you type the URL/key, plus a
+  **Refresh** button) and filters out embedding/decision/non-tool models when the API
+  reports that metadata. Endpoints without a model list fall back to manual entry
+  (*Enter manually*). **Test connection** sends a tiny completion. Requests go to
+  `<baseUrl>/chat/completions` with `Authorization: Bearer <key>` only when a key is set,
+  a `User-Agent: Oystercatcher/0.1.0` (and `x-opencode-session: ses_<session-id>` on
+  OpenCode endpoints, as OpenCode Go asks for), streaming SSE (plain JSON replies are
+  also accepted), with the same `bash` tool schema. While a custom endpoint is selected
+  the bundled llama-server is **not started** (saves ~1.4 GB RAM and the cold start);
+  switching back to *Local model* starts it again without restarting the app. Transcripts
+  and tool results are sent to the endpoint, and the model can still invoke the local
+  bash tool. The key is stored in `settings.json` with mode 0600 and is never echoed back
+  to the UI. Settings shape:
+  `{"model": {"provider": "custom", "baseUrl": "...", "model": "...", "apiKey": "..."}}`.
+  For OpenCode Go: create a personal API key in the OpenCode Console (keys look like
+  `oc_sk_...`), select **OpenCode Go**, paste the key, then pick a model from the
+  dropdown (e.g. `deepseek-v4.1-flash`).
 - M3 will bundle models/binaries under `vendor/` (see PLAN.md §10).
 
 ## Troubleshooting
@@ -201,6 +229,14 @@ Env overrides: `OYSTER_VENDOR_DIR`, `OYSTER_CONFIG_DIR`, `OYSTER_DATA_DIR`,
   If `hyprctl` was missing when the app started, restart it after installing Hyprland's
   tools.
 - **Port 8082 busy** — the supervisor automatically falls back to a free port.
+- **Custom model fails** — use **Test connection** in the Model tab. HTTP 401/403 usually
+  means a bad or missing API key (on OpenCode Go, `403` can also mean the workspace has no
+  active Go subscription or the model is blocked by privacy/region settings); 404 a wrong
+  base URL (include `/v1` if your provider expects it — `/v1` is appended automatically
+  only when the URL has no path); tool-call errors mean the chosen model doesn't support
+  OpenAI function calling (the agent needs the `bash` tool). Switching to a custom
+  endpoint stops the local llama-server; a `--simulate` run or a turn only says "Model not
+  ready" if the custom URL/model fields are incomplete.
 - **ASR model failed** — check `asrModelPath` (or `OYSTER_ASR_MODEL`); a toast reports the
   missing path at startup. The mic path also rejects non-16 kHz/non-PCM16 WAVs.
 - **Slow responses** — the machine was measured under desktop load (~3–4); a loaded 4-core

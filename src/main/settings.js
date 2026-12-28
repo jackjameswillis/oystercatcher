@@ -1,10 +1,12 @@
-// Hotkey settings panel: a small frameless window opened by clicking the tray
-// bird (or "Hotkeys…" in the tray menu). Lets the user record the three global
-// shortcuts; app.js owns registration + persistence via the onSave callback.
+// Settings panel: a small frameless window opened by clicking the tray bird
+// (or "Settings…" in the tray menu). Two tabs: global hotkeys and the text
+// model provider (local bundled model or a custom OpenAI-compatible endpoint).
+// app.js owns registration + persistence via the onSave/probe callbacks.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BrowserWindow, ipcMain, screen } from 'electron';
 import { HOTKEY_NAMES, validateHotkeys } from '../helpers/accelerators.mjs';
+import { validateModelSettings } from './llm.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WIDTH = 404;
@@ -16,10 +18,12 @@ function isWayland() {
 }
 
 export class SettingsWindow {
-  constructor({ getHotkeys, getDefaults, onSave }) {
+  constructor({ getHotkeys, getDefaults, getModel, onSave, onProbeModel }) {
     this.getHotkeys = getHotkeys;
     this.getDefaults = getDefaults;
+    this.getModel = getModel;
     this.onSave = onSave;
+    this.onProbeModel = onProbeModel;
     this.win = null;
     this.anchor = null;
 
@@ -35,18 +39,32 @@ export class SettingsWindow {
         const v = typeof input[name] === 'string' ? input[name].trim() : '';
         hotkeys[name] = v;
       }
-      let result;
+      const modelCheck = validateModelSettings(payload?.model ?? {});
+      const apiKey = typeof payload?.apiKey === 'string' ? payload.apiKey : null;
       const errors = validateHotkeys(hotkeys);
+      for (const e of modelCheck.errors) {
+        errors.push({ name: `model.${e.field}`, message: e.message });
+      }
+      let result;
       if (errors.length) {
         result = { ok: false, errors };
       } else {
         try {
-          result = await this.onSave(hotkeys);
+          result = await this.onSave({ hotkeys, model: modelCheck.value, apiKey });
         } catch (err) {
           result = { ok: false, errors: [{ name: '_', message: err?.message ?? String(err) }] };
         }
       }
       if (!ev.sender.isDestroyed()) ev.sender.send('settings:result', result);
+    };
+    this._onProbe = async (ev, payload) => {
+      if (!this._fromWin(ev)) return { ok: false, message: 'Invalid window.' };
+      if (!this.onProbeModel) return { ok: false, message: 'Not available.' };
+      try {
+        return await this.onProbeModel(payload ?? {});
+      } catch (err) {
+        return { ok: false, message: err?.message ?? String(err) };
+      }
     };
     this._onResize = (ev, height) => {
       if (!this._fromWin(ev)) return;
@@ -62,6 +80,7 @@ export class SettingsWindow {
     ipcMain.on('settings:save', this._onSave);
     ipcMain.on('settings:resize', this._onResize);
     ipcMain.on('settings:close', this._onClose);
+    ipcMain.handle('settings:probe-model', this._onProbe);
   }
 
   _fromWin(ev) {
@@ -73,6 +92,7 @@ export class SettingsWindow {
       hotkeys: this.getHotkeys(),
       defaults: this.getDefaults(),
       platform: process.platform,
+      model: this.getModel ? this.getModel() : null,
     };
   }
 
@@ -106,6 +126,7 @@ export class SettingsWindow {
     ipcMain.removeListener('settings:save', this._onSave);
     ipcMain.removeListener('settings:resize', this._onResize);
     ipcMain.removeListener('settings:close', this._onClose);
+    ipcMain.removeHandler('settings:probe-model');
     if (this.win && !this.win.isDestroyed()) this.win.destroy();
     this.win = null;
   }
@@ -124,7 +145,7 @@ export class SettingsWindow {
       skipTaskbar: true,
       show: false,
       hasShadow: true,
-      title: 'Oystercatcher Hotkeys',
+      title: 'Oystercatcher Settings',
       webPreferences: {
         preload: path.join(__dirname, 'preload.cjs'),
         contextIsolation: true,

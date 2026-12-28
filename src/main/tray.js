@@ -1,7 +1,7 @@
 // Tray bird: swaps pixel-art frames on agent state changes.
 // THINKING alternates closed/open beak; new-session flaps the wings briefly.
-// Clicking the bird opens the hotkey settings panel (macOS menu bar, Windows
-// and supported Linux trays); right-click / the tray menu carries the rest.
+// Clicking the bird opens the settings panel (macOS menu bar, Windows and
+// supported Linux trays); right-click / the tray menu carries the rest.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Tray, Menu, nativeImage } from 'electron';
@@ -42,7 +42,7 @@ export class TrayBird {
     this.menu = Menu.buildFromTemplate([
       { label: 'Oystercatcher', enabled: false },
       { type: 'separator' },
-      { label: 'Hotkeys…', click: () => onSettings?.() },
+      { label: 'Settings…', click: () => onSettings?.() },
       { label: 'New session', click: onNewSession },
       { label: 'Simulate turn (dev)', click: onSimulate },
       { type: 'separator' },
@@ -55,7 +55,7 @@ export class TrayBird {
       this.tray.on('right-click', () => this.tray.popUpContextMenu(this.menu));
     } else {
       // Linux (AppIndicator) always opens the menu on click; the menu's first
-      // item is Hotkeys…. Windows: right-click menu, left-click panel.
+      // item is Settings…. Windows: right-click menu, left-click panel.
       this.tray.setContextMenu(this.menu);
       this.tray.on('click', () => onSettings?.());
     }

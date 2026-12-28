@@ -1,8 +1,13 @@
-// Hotkey settings panel renderer: records key combos and talks to the main
-// process over the preload bridge (settings:ready / settings:save / settings:resize).
+// Settings panel renderer: two tabs — hotkey recorder and model provider
+// (bundled local model or a custom OpenAI-compatible endpoint). Talks to the
+// main process over the preload bridge (settings:ready / settings:save /
+// settings:resize / settings:probe-model).
 import {
   keyEventToAccelerator, modifiersFromEvent,
 } from '../helpers/accelerators.mjs';
+import {
+  PROVIDER_PRESETS, findPresetByBaseUrl, validateBaseUrl,
+} from '../main/llm.js';
 
 const api = window.oy;
 const ROWS = [
@@ -12,6 +17,11 @@ const ROWS = [
 ];
 
 const cardEl = document.getElementById('card');
+const subtitleEl = document.getElementById('subtitle');
+const tabHotkeys = document.getElementById('tab-hotkeys');
+const tabModel = document.getElementById('tab-model');
+const hotkeysPane = document.getElementById('hotkeys-pane');
+const modelPane = document.getElementById('model-pane');
 const rowsEl = document.getElementById('rows');
 const hintEl = document.getElementById('hint');
 const statusEl = document.getElementById('status');
@@ -19,14 +29,54 @@ const saveBtn = document.getElementById('save');
 const resetBtn = document.getElementById('reset');
 const cancelBtn = document.getElementById('cancel');
 const closeBtn = document.getElementById('close');
+const providerLocal = document.getElementById('provider-local');
+const providerCustom = document.getElementById('provider-custom');
+const choiceLocal = document.getElementById('choice-local');
+const choiceCustom = document.getElementById('choice-custom');
+const customFields = document.getElementById('custom-fields');
+const presetSelect = document.getElementById('model-preset');
+const modelUrl = document.getElementById('model-url');
+const modelKey = document.getElementById('model-key');
+const clearKeyBtn = document.getElementById('clear-key');
+const modelSelect = document.getElementById('model-select');
+const modelName = document.getElementById('model-name');
+const toggleManualBtn = document.getElementById('toggle-manual');
+const modelListHint = document.getElementById('model-list-hint');
+const fetchModelsBtn = document.getElementById('fetch-models');
+const testModelBtn = document.getElementById('test-model');
+const modelErrorEl = document.getElementById('model-error');
 
-let state = { hotkeys: {}, defaults: {}, platform: 'linux' };
+let state = {
+  hotkeys: {}, defaults: {}, platform: 'linux', model: null,
+};
 let draft = {};
+let modelDraft = { provider: 'local', baseUrl: '', model: '' };
+let presetId = 'custom';
+let modelList = []; // [{ id, label }]
+let manualModel = false;
+let modelHasKey = false;
+let apiKeyDraft = '';
+let apiKeyDirty = false;
+let modelErrors = {};
+let activeTab = 'hotkeys';
+let fetching = false;
+let fetchSeq = 0;
+let fetchTimer = null;
+let testing = false;
 let recording = null;
 let pending = [];
 let errors = {};
 let saving = false;
 const controls = new Map();
+
+function buildPresets() {
+  for (const p of PROVIDER_PRESETS) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.label;
+    presetSelect.appendChild(opt);
+  }
+}
 
 function buildRows() {
   for (const row of ROWS) {
@@ -71,9 +121,184 @@ function clearStatus() {
   statusEl.className = 'status';
 }
 
+function showStatus(kind, text) {
+  statusEl.textContent = text;
+  statusEl.className = kind ? `status ${kind}` : 'status';
+}
+
 function clearErrors() {
   errors = {};
+  modelErrors = {};
   clearStatus();
+}
+
+function setModelError(field, message) {
+  if (message) modelErrors[field] = message;
+  else delete modelErrors[field];
+  clearStatus();
+}
+
+function currentModel() {
+  return {
+    provider: modelDraft.provider === 'custom' ? 'custom' : 'local',
+    baseUrl: modelDraft.baseUrl.trim(),
+    model: modelDraft.model.trim(),
+  };
+}
+
+function apiKeyPayload() {
+  return apiKeyDirty ? apiKeyDraft.trim() : null;
+}
+
+function setTab(tab) {
+  if (activeTab === tab) return;
+  activeTab = tab;
+  recording = null;
+  pending = [];
+  clearErrors();
+  render();
+}
+
+function cancelModelFetch() {
+  clearTimeout(fetchTimer);
+  fetchTimer = null;
+  fetchSeq += 1;
+  fetching = false;
+}
+
+function effectiveKeyPresent() {
+  return apiKeyDirty ? apiKeyDraft.trim().length > 0 : modelHasKey;
+}
+
+function presetForUrl(raw) {
+  return findPresetByBaseUrl(raw);
+}
+
+function isLocalUrl(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    return host === 'localhost'
+      || host === '::1' || host === '[::1]'
+      || /^127\./.test(host)
+      || /^10\./.test(host)
+      || /^192\.168\./.test(host)
+      || /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+      || host.endsWith('.local');
+  } catch {
+    return false;
+  }
+}
+
+// Auto-detected model lists: known presets with public /models endpoints, local
+// servers, or any endpoint once an API key is available.
+function shouldAutoLoadModels() {
+  if (modelDraft.provider !== 'custom') return false;
+  const check = validateBaseUrl(modelDraft.baseUrl);
+  if (!check.ok) return false;
+  const preset = presetForUrl(check.baseUrl);
+  if (preset?.publicModels) return true;
+  if (effectiveKeyPresent()) return true;
+  return isLocalUrl(check.baseUrl);
+}
+
+function scheduleAutoFetch(delay = 700) {
+  clearTimeout(fetchTimer);
+  fetchTimer = null;
+  if (!shouldAutoLoadModels()) return;
+  fetchTimer = setTimeout(() => {
+    fetchTimer = null;
+    if (shouldAutoLoadModels()) loadModels();
+  }, delay);
+}
+
+async function loadModels() {
+  const check = validateBaseUrl(modelDraft.baseUrl);
+  if (!check.ok) {
+    if (!modelDraft.baseUrl.trim()) setModelError('baseUrl', 'Endpoint URL is required.');
+    return;
+  }
+  const seq = ++fetchSeq;
+  fetching = true;
+  clearStatus();
+  render();
+  let res;
+  try {
+    res = await api.invoke('settings:probe-model', {
+      model: {
+        provider: 'custom',
+        baseUrl: modelDraft.baseUrl,
+        model: modelDraft.model.trim() || 'test',
+      },
+      apiKey: apiKeyPayload(),
+      listModels: true,
+    });
+  } catch (err) {
+    res = { ok: false, message: err?.message ?? String(err) };
+  }
+  if (seq !== fetchSeq) return; // stale response (URL/key/provider changed)
+  fetching = false;
+  if (res?.ok) {
+    const raw = Array.isArray(res.models) ? res.models : [];
+    modelList = raw
+      .map((m) => (typeof m === 'string'
+        ? { id: m, label: m }
+        : { id: String(m?.id ?? ''), label: String(m?.label ?? m?.id ?? '') }))
+      .filter((m) => m.id);
+    if (!modelList.length) {
+      manualModel = true;
+      showStatus('warn', 'No models were listed — type the model ID manually.');
+    } else {
+      manualModel = false;
+      const ids = modelList.map((m) => m.id);
+      if (!modelDraft.model.trim()) {
+        modelDraft.model = ids[0];
+        showStatus('ok', `Found ${ids.length} models — picked ${ids[0]}.`);
+      } else if (!ids.includes(modelDraft.model.trim())) {
+        showStatus('ok', `Found ${ids.length} models.`);
+      } else {
+        showStatus('ok', `Found ${ids.length} model${ids.length === 1 ? '' : 's'}.`);
+      }
+    }
+  } else {
+    if (!modelDraft.model.trim()) manualModel = true;
+    showStatus('err', res?.message || 'Could not list models — enter the model ID manually.');
+  }
+  render();
+}
+
+function renderModelOptions() {
+  const current = modelDraft.model.trim();
+  const opts = [];
+  if (modelList.length) {
+    for (const m of modelList) opts.push({ value: m.id, label: m.label });
+    if (current && !modelList.some((m) => m.id === current)) {
+      opts.push({ value: current, label: `${current} (current)` });
+    }
+  } else if (current) {
+    opts.push({ value: current, label: current });
+  } else {
+    opts.push({
+      value: '',
+      label: fetching ? 'Loading models…' : 'Select a model…',
+      disabled: true,
+    });
+  }
+  const sig = opts
+    .map((o) => `${o.value}\u0000${o.label}\u0000${o.disabled ? 1 : 0}`)
+    .join('\u0001');
+  if (modelSelect.dataset.sig !== sig) {
+    modelSelect.dataset.sig = sig;
+    modelSelect.innerHTML = '';
+    for (const o of opts) {
+      const el = document.createElement('option');
+      el.value = o.value;
+      el.textContent = o.label;
+      if (o.disabled) el.disabled = true;
+      modelSelect.appendChild(el);
+    }
+  }
+  const has = [...modelSelect.options].some((o) => o.value === current);
+  modelSelect.value = has ? current : (modelList[0]?.id ?? '');
 }
 
 function render() {
@@ -93,12 +318,69 @@ function render() {
     clear.hidden = isRec || !val;
     err.textContent = errors[row.name] ?? '';
   }
+
+  const isHotkeys = activeTab === 'hotkeys';
+  tabHotkeys.classList.toggle('active', isHotkeys);
+  tabModel.classList.toggle('active', !isHotkeys);
+  tabHotkeys.setAttribute('aria-selected', String(isHotkeys));
+  tabModel.setAttribute('aria-selected', String(!isHotkeys));
+  hotkeysPane.hidden = !isHotkeys;
+  modelPane.hidden = isHotkeys;
+  subtitleEl.textContent = isHotkeys ? 'Global hotkeys' : 'Model provider';
+
   hintEl.textContent = recording
     ? 'Press the new combination · Esc cancels · Delete clears'
     : 'Click a shortcut and press the new key combination.';
-  const locked = saving || !!recording;
-  saveBtn.disabled = saving;
+
+  const custom = modelDraft.provider === 'custom';
+  providerLocal.checked = !custom;
+  providerCustom.checked = custom;
+  choiceLocal.classList.toggle('selected', !custom);
+  choiceCustom.classList.toggle('selected', custom);
+  customFields.hidden = !custom;
+  presetSelect.value = presetId;
+  if (document.activeElement !== modelUrl) modelUrl.value = modelDraft.baseUrl;
+  if (document.activeElement !== modelName) modelName.value = modelDraft.model;
+  if (document.activeElement !== modelKey) modelKey.value = apiKeyDraft;
+  modelUrl.classList.toggle('invalid', !!modelErrors.baseUrl);
+  modelName.classList.toggle('invalid', !!modelErrors.model);
+  modelKey.classList.toggle('invalid', !!modelErrors.apiKey);
+  modelKey.placeholder = modelHasKey && !apiKeyDirty
+    ? 'Saved (hidden) — type to replace, Clear to remove'
+    : 'Optional — local servers usually need none';
+  clearKeyBtn.hidden = !(modelHasKey || apiKeyDirty || apiKeyDraft);
+
+  modelSelect.hidden = manualModel;
+  modelName.hidden = !manualModel;
+  renderModelOptions();
+  toggleManualBtn.textContent = manualModel ? 'Use list' : 'Enter manually';
+  toggleManualBtn.disabled = fetching || testing || saving || (manualModel && !modelList.length);
+  modelSelect.classList.toggle('invalid', manualModel && !!modelErrors.model);
+  if (fetching) {
+    modelListHint.textContent = 'Loading models…';
+  } else if (modelList.length) {
+    modelListHint.textContent =
+      `${modelList.length} model${modelList.length === 1 ? '' : 's'} available`;
+  } else if (manualModel) {
+    modelListHint.textContent = 'Type the exact model ID your endpoint expects.';
+  } else {
+    modelListHint.textContent = '';
+  }
+
+  modelErrorEl.textContent = [
+    modelErrors.baseUrl, modelErrors.model, modelErrors.apiKey, modelErrors._,
+  ].filter(Boolean).join(' ');
+
+  fetchModelsBtn.disabled = fetching || testing || saving;
+  fetchModelsBtn.textContent = fetching ? 'Loading…' : 'Refresh';
+  testModelBtn.disabled = testing || saving;
+  testModelBtn.textContent = testing ? 'Testing…' : 'Test connection';
+  clearKeyBtn.disabled = testing || saving;
+
+  const locked = saving || !!recording || testing;
+  saveBtn.disabled = saving || testing;
   resetBtn.disabled = locked;
+  resetBtn.hidden = !isHotkeys;
   reportSize();
 }
 
@@ -180,14 +462,156 @@ window.addEventListener('blur', () => {
   }
 });
 
+tabHotkeys.addEventListener('click', () => setTab('hotkeys'));
+tabModel.addEventListener('click', () => setTab('model'));
+
+for (const radio of [providerLocal, providerCustom]) {
+  radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    modelDraft.provider = radio.value;
+    modelErrors = {};
+    clearStatus();
+    cancelModelFetch();
+    render();
+    if (radio.value === 'custom') scheduleAutoFetch(0);
+  });
+}
+
+presetSelect.addEventListener('change', () => {
+  const preset = PROVIDER_PRESETS.find((p) => p.id === presetSelect.value);
+  if (!preset) return;
+  presetId = preset.id;
+  modelErrors = {};
+  clearStatus();
+  cancelModelFetch();
+  if (preset.id === 'custom') {
+    render();
+    modelUrl.focus();
+    modelUrl.select();
+    return;
+  }
+  modelDraft.baseUrl = preset.baseUrl;
+  modelUrl.value = preset.baseUrl;
+  modelList = [];
+  modelSelect.dataset.sig = '';
+  manualModel = false;
+  render();
+  scheduleAutoFetch(0);
+});
+
+modelUrl.addEventListener('input', () => {
+  modelDraft.baseUrl = modelUrl.value;
+  setModelError('baseUrl', '');
+  const found = presetForUrl(modelUrl.value);
+  const nextPreset = found ? found.id : 'custom';
+  if (nextPreset !== presetId) {
+    presetId = nextPreset;
+    modelList = [];
+    modelSelect.dataset.sig = '';
+    manualModel = false;
+  }
+  cancelModelFetch();
+  render();
+  scheduleAutoFetch();
+});
+
+modelName.addEventListener('input', () => {
+  modelDraft.model = modelName.value;
+  setModelError('model', '');
+  render();
+});
+
+modelSelect.addEventListener('change', () => {
+  modelDraft.model = modelSelect.value;
+  setModelError('model', '');
+  render();
+});
+
+toggleManualBtn.addEventListener('click', () => {
+  if (manualModel) {
+    if (!modelList.length) return;
+    manualModel = false;
+  } else {
+    manualModel = true;
+  }
+  clearStatus();
+  render();
+  if (manualModel) modelName.focus();
+  else modelSelect.focus();
+});
+
+modelKey.addEventListener('input', () => {
+  apiKeyDraft = modelKey.value;
+  apiKeyDirty = true;
+  clearStatus();
+  cancelModelFetch();
+  render();
+  scheduleAutoFetch();
+});
+
+clearKeyBtn.addEventListener('click', () => {
+  apiKeyDraft = '';
+  apiKeyDirty = true;
+  modelKey.value = '';
+  clearStatus();
+  cancelModelFetch();
+  render();
+});
+
+fetchModelsBtn.addEventListener('click', () => {
+  if (fetching || testing || saving) return;
+  cancelModelFetch();
+  if (!modelDraft.baseUrl.trim()) {
+    setModelError('baseUrl', 'Endpoint URL is required.');
+    render();
+    return;
+  }
+  loadModels();
+});
+
+testModelBtn.addEventListener('click', async () => {
+  if (testing || saving) return;
+  if (!modelDraft.baseUrl.trim()) {
+    setModelError('baseUrl', 'Endpoint URL is required.');
+    render();
+    return;
+  }
+  if (!modelDraft.model.trim()) {
+    setModelError('model', 'Model name is required.');
+    render();
+    return;
+  }
+  clearStatus();
+  testing = true;
+  render();
+  let res;
+  try {
+    res = await api.invoke('settings:probe-model', {
+      model: { ...currentModel(), provider: 'custom' },
+      apiKey: apiKeyPayload(),
+      listModels: false,
+    });
+  } catch (err) {
+    res = { ok: false, message: err?.message ?? String(err) };
+  }
+  testing = false;
+  if (res?.ok) showStatus('ok', res.message || 'Connection OK.');
+  else showStatus('err', res?.message || 'Connection failed.');
+  render();
+});
+
 saveBtn.addEventListener('click', () => {
-  if (saving) return;
+  if (saving || testing) return;
   recording = null;
   pending = [];
   clearErrors();
   saving = true;
   render();
-  api.send('settings:save', { hotkeys: { ...draft } });
+  api.send('settings:save', {
+    hotkeys: { ...draft },
+    model: currentModel(),
+    apiKey: apiKeyPayload(),
+  });
 });
 
 resetBtn.addEventListener('click', () => {
@@ -206,12 +630,29 @@ closeBtn.addEventListener('click', () => api.send('settings:close'));
 api.on('settings:state', (s) => {
   state = s ?? state;
   draft = { ...state.hotkeys };
+  const m = state.model ?? {};
+  modelDraft = {
+    provider: m.provider === 'custom' ? 'custom' : 'local',
+    baseUrl: typeof m.baseUrl === 'string' ? m.baseUrl : '',
+    model: typeof m.model === 'string' ? m.model : '',
+  };
+  presetId = findPresetByBaseUrl(modelDraft.baseUrl)?.id ?? 'custom';
+  modelHasKey = !!m.hasApiKey;
+  apiKeyDraft = '';
+  apiKeyDirty = false;
+  modelErrors = {};
+  modelList = [];
+  modelSelect.dataset.sig = '';
+  manualModel = false;
+  cancelModelFetch();
+  testing = false;
   recording = null;
   pending = [];
   errors = {};
   saving = false;
   clearStatus();
   render();
+  scheduleAutoFetch(0);
 });
 
 api.on('settings:result', (res) => {
@@ -219,6 +660,17 @@ api.on('settings:result', (res) => {
   if (res?.ok) {
     state.hotkeys = { ...res.hotkeys };
     draft = { ...res.hotkeys };
+    if (res.model) {
+      modelHasKey = !!res.model.hasApiKey;
+      modelDraft = {
+        provider: res.model.provider === 'custom' ? 'custom' : 'local',
+        baseUrl: res.model.baseUrl ?? '',
+        model: res.model.model ?? '',
+      };
+      presetId = findPresetByBaseUrl(modelDraft.baseUrl)?.id ?? 'custom';
+      apiKeyDraft = '';
+      apiKeyDirty = false;
+    }
     statusEl.textContent = 'Saved';
     statusEl.className = 'status ok';
     render();
@@ -226,16 +678,27 @@ api.on('settings:result', (res) => {
     return;
   }
   errors = {};
+  modelErrors = {};
   clearStatus();
+  let showModel = false;
   for (const err of res?.errors ?? []) {
-    if (err.name && err.name !== '_') errors[err.name] = err.message;
-    else statusEl.textContent = err.message;
+    if (!err.name || err.name === '_') {
+      statusEl.textContent = err.message;
+    } else if (err.name.startsWith('model.')) {
+      modelErrors[err.name.slice('model.'.length)] = err.message;
+      showModel = true;
+    } else {
+      errors[err.name] = err.message;
+    }
   }
-  if (!statusEl.textContent) statusEl.textContent = 'Could not save — fix the shortcuts above.';
+  if (showModel) activeTab = 'model';
+  else if (Object.keys(errors).length) activeTab = 'hotkeys';
+  if (!statusEl.textContent) statusEl.textContent = 'Could not save — fix the fields above.';
   statusEl.className = 'status err';
   render();
 });
 
+buildPresets();
 buildRows();
 render();
 api.send('settings:ready');

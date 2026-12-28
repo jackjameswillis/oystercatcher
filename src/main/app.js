@@ -16,6 +16,10 @@ import { Toast } from './toast.js';
 import { AudioHost } from './audiohost.js';
 import { Transcriber } from './transcriber.js';
 import { DESKTOP_FILE, ensureDesktopEntry } from './desktopentry.js';
+import {
+  resolveLlm, publicModelSettings, validateModelSettings,
+  listRemoteModels, testRemoteConnection,
+} from './llm.js';
 
 // GNOME Wayland binds globalShortcut via the XDG GlobalShortcuts portal, which
 // requires a reverse-DNS app id matching an installed .desktop file. Must be
@@ -40,6 +44,26 @@ let agent = null;
 let toast = null;
 let settingsWindow = null;
 let hyprland = null;
+let localServerPromise = null;
+
+// Start the bundled llama-server unless a custom endpoint is configured.
+function ensureLocalServer() {
+  if (resolveLlm(cfg.model).provider === 'custom') return Promise.resolve();
+  if (supervisor.status === 'ready') return Promise.resolve();
+  if (localServerPromise) return localServerPromise;
+  if (supervisor.status === 'starting' || supervisor.status === 'restarting') {
+    return Promise.resolve();
+  }
+  localServerPromise = supervisor.start()
+    .catch((e) => {
+      // A provider switch to a custom endpoint stops the server mid-start.
+      if (resolveLlm(cfg.model).provider !== 'custom') {
+        toast.show({ kind: 'error', title: 'Server start failed', body: e.message, ttl: 12000 });
+      }
+    })
+    .finally(() => { localServerPromise = null; });
+  return localServerPromise;
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -151,7 +175,29 @@ async function main() {
   settingsWindow = new SettingsWindow({
     getHotkeys: () => ({ ...cfg.hotkeys }),
     getDefaults: () => defaultHotkeys(cfg.platform),
-    onSave: async (hotkeys) => {
+    getModel: () => publicModelSettings(cfg.model),
+    onProbeModel: async ({ model, apiKey, listModels }) => {
+      const key = typeof apiKey === 'string'
+        ? apiKey.trim()
+        : String(cfg.model?.apiKey ?? '').trim();
+      const check = validateModelSettings({ ...model, provider: 'custom' });
+      if (!check.ok) return { ok: false, message: check.errors[0].message };
+      if (listModels) {
+        try {
+          const models = await listRemoteModels({
+            baseUrl: check.value.baseUrl, apiKey: key,
+          });
+          return { ok: true, models };
+        } catch (err) {
+          return { ok: false, message: err?.message ?? String(err) };
+        }
+      }
+      return testRemoteConnection({
+        baseUrl: check.value.baseUrl, apiKey: key, model: check.value.model,
+      });
+    },
+    onSave: async ({ hotkeys, model, apiKey }) => {
+      const prevLlm = resolveLlm(cfg.model);
       // Try the new bindings first; roll back to the previous ones on conflict.
       const failures = await applyHotkeys(hotkeys);
       if (failures.length) {
@@ -161,36 +207,74 @@ async function main() {
           errors: failures.map((f) => ({ name: f.name, message: f.message })),
         };
       }
+      // apiKey === null means "keep the stored key"; a string sets/clears it.
+      const nextKey = apiKey === null ? String(cfg.model?.apiKey ?? '') : apiKey.trim();
+      const nextModel = {
+        provider: model.provider,
+        baseUrl: model.baseUrl,
+        model: model.model,
+        apiKey: nextKey,
+      };
+      const nextLlm = resolveLlm(nextModel);
       try {
-        saveSettings(cfg.settingsPath, { hotkeys });
+        saveSettings(cfg.settingsPath, { hotkeys, model: nextModel });
       } catch (e) {
         await applyHotkeys(cfg.hotkeys);
         return { ok: false, errors: [{ name: '_', message: `Could not write settings: ${e.message}` }] };
       }
       cfg.hotkeys = { ...cfg.hotkeys, ...hotkeys };
+      cfg.model = nextModel;
+      if (prevLlm.provider !== 'custom' && nextLlm.provider === 'custom') {
+        await supervisor.stop();
+        console.log(`[oystercatcher] model provider: custom ${nextLlm.model} @ ${nextLlm.baseUrl}`);
+      } else if (prevLlm.provider === 'custom' && nextLlm.provider === 'local') {
+        console.log(`[oystercatcher] model provider: local ${nextLlm.model}`);
+        ensureLocalServer();
+      } else if (nextLlm.provider === 'custom') {
+        console.log(`[oystercatcher] model provider: custom ${nextLlm.model} @ ${nextLlm.baseUrl}`);
+      }
+      const modelInfo = nextLlm.provider === 'custom'
+        ? `${nextLlm.model} @ ${nextLlm.baseUrl}`
+        : `local ${nextLlm.model}`;
       toast.show({
         kind: 'info',
-        title: 'Hotkeys saved',
-        body: `${cfg.hotkeys.toggle || 'not set'} talk · ${cfg.hotkeys.newSession || 'not set'} new session · ` +
+        title: 'Settings saved',
+        body: `${modelInfo} · ${cfg.hotkeys.toggle || 'not set'} talk · ` +
+          `${cfg.hotkeys.newSession || 'not set'} new session · ` +
           `${cfg.hotkeys.transcribe || 'not set'} transcribe`,
         ttl: 7000,
       });
-      return { ok: true, hotkeys: { ...cfg.hotkeys } };
+      return { ok: true, hotkeys: { ...cfg.hotkeys }, model: publicModelSettings(cfg.model) };
     },
   });
 
-  // Dev mode: `electron . --settings` opens the hotkey panel at startup
-  // (otherwise click the tray bird or use the tray menu's Hotkeys… item).
+  // Dev mode: `electron . --settings` opens the settings panel at startup
+  // (otherwise click the tray bird or use the tray menu's Settings… item).
   if (process.argv.includes('--settings')) settingsWindow.show(tray.getBounds());
 
-  console.log(`[oystercatcher] config: platform=${cfg.platform} audit=${cfg.auditLogPath}`);
+  const llm = resolveLlm(cfg.model);
+  console.log(
+    `[oystercatcher] config: platform=${cfg.platform} audit=${cfg.auditLogPath} ` +
+    `model=${llm.provider === 'custom' ? `${llm.model}@${llm.baseUrl}` : 'local'}`,
+  );
+  if (llm.provider === 'custom') {
+    if (llm.configured) {
+      toast.show({
+        kind: 'info', title: 'Custom model',
+        body: `${llm.model} @ ${llm.baseUrl}`, ttl: 6000,
+      });
+    } else {
+      toast.show({
+        kind: 'error', title: 'Custom model not configured',
+        body: `${llm.error} Open the bird panel → Model.`, ttl: 10000,
+      });
+    }
+  }
   await audioHost.waitForReady(20000);
   console.log('[oystercatcher] audio host ready');
   await asrReady;
 
-  const serverReady = supervisor.start().catch((e) => {
-    toast.show({ kind: 'error', title: 'Server start failed', body: e.message, ttl: 12000 });
-  });
+  const serverReady = ensureLocalServer();
 
   // Dev mode: `electron . --simulate [path/to.wav]` runs one full turn
   // (ASR + text model + toast + bird states) without the mic.
@@ -200,7 +284,10 @@ async function main() {
     const wav = arg && !arg.startsWith('--') ? arg : DEFAULT_SIM_WAV;
     await serverReady;
     await asrReady;
-    if (supervisor.status === 'ready' && transcriber.ready) {
+    const modelReady = resolveLlm(cfg.model).provider === 'custom'
+      ? resolveLlm(cfg.model).configured
+      : supervisor.status === 'ready';
+    if (modelReady && transcriber.ready) {
       console.log(`[oystercatcher] --simulate: ${wav}`);
       await agent.simulateTurn(wav);
     }
