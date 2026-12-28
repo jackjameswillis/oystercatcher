@@ -1,0 +1,539 @@
+{
+  "name": "bonsai_pq2_greedy",
+  "label": "bonsai_pq2",
+  "version": "v3",
+  "cmd": [
+    "/home/jack/oyster-research/bonsai/bin/llama-prism-b12397-30256a2/llama-server",
+    "-m",
+    "/home/jack/oyster-research/bonsai/models/Ternary-Bonsai-2-4B-PQ2_0.gguf",
+    "-t",
+    "4",
+    "-c",
+    "4096",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--jinja",
+    "-fa",
+    "on",
+    "--reasoning",
+    "off",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18092",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "req_extra": {
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "temperature": 0,
+    "seed": 42
+  },
+  "loadavg_before": [
+    "4.58",
+    "4.55",
+    "4.01"
+  ],
+  "started": "2026-12-28 18:20:33",
+  "load_s": 1.52,
+  "mem_after_load_mb": {
+    "VmHWM": 1394.0,
+    "VmRSS": 1394.0
+  },
+  "tasks": [
+    {
+      "id": "open_firefox",
+      "prompt": "Open Firefox.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 63.24,
+      "steps": [
+        {
+          "wall_s": 60.94,
+          "command": "nohup firefox >/dev/null 2>&1 &",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 9.9,
+          "gen_tok_s": 6.6
+        },
+        {
+          "wall_s": 2.3,
+          "command": null,
+          "tool": null,
+          "content": "Firefox is now running.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 22.3,
+          "gen_tok_s": 6.5
+        }
+      ],
+      "final": "Firefox is now running."
+    },
+    {
+      "id": "open_terminal",
+      "prompt": "Open a terminal.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.06,
+      "steps": [
+        {
+          "wall_s": 4.94,
+          "command": "ptyxis",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 19.8,
+          "gen_tok_s": 6.3
+        },
+        {
+          "wall_s": 2.11,
+          "command": null,
+          "tool": null,
+          "content": "Terminal opened.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.5,
+          "gen_tok_s": 6.8
+        }
+      ],
+      "final": "Terminal opened."
+    },
+    {
+      "id": "open_calculator",
+      "prompt": "Open the calculator.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.79,
+      "steps": [
+        {
+          "wall_s": 5.32,
+          "command": "gnome-calculator &",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 19.3,
+          "gen_tok_s": 6.5
+        },
+        {
+          "wall_s": 2.47,
+          "command": null,
+          "tool": null,
+          "content": "The calculator is now open.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 21.0,
+          "gen_tok_s": 7.1
+        }
+      ],
+      "final": "The calculator is now open."
+    },
+    {
+      "id": "open_files",
+      "prompt": "Open the file manager.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.37,
+      "steps": [
+        {
+          "wall_s": 4.89,
+          "command": "nautilus",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 17.1,
+          "gen_tok_s": 6.7
+        },
+        {
+          "wall_s": 2.48,
+          "command": null,
+          "tool": null,
+          "content": "File manager is now open.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 21.6,
+          "gen_tok_s": 6.7
+        }
+      ],
+      "final": "File manager is now open."
+    },
+    {
+      "id": "open_settings",
+      "prompt": "Open the Settings app.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.89,
+      "steps": [
+        {
+          "wall_s": 5.31,
+          "command": "gnome-control-center &",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 18.0,
+          "gen_tok_s": 6.6
+        },
+        {
+          "wall_s": 2.57,
+          "command": null,
+          "tool": null,
+          "content": "Settings app is now open.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.5,
+          "gen_tok_s": 6.6
+        }
+      ],
+      "final": "Settings app is now open."
+    },
+    {
+      "id": "mkdir_desktop",
+      "prompt": "Create a folder called test on my desktop.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.54,
+      "steps": [
+        {
+          "wall_s": 5.69,
+          "command": "mkdir -p ~/Desktop/test",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 19.6,
+          "gen_tok_s": 6.5
+        },
+        {
+          "wall_s": 1.85,
+          "command": null,
+          "tool": null,
+          "content": "Done.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 22.2,
+          "gen_tok_s": 6.4
+        }
+      ],
+      "final": "Done."
+    },
+    {
+      "id": "open_youtube",
+      "prompt": "Open YouTube in Firefox.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 9.75,
+      "steps": [
+        {
+          "wall_s": 7.04,
+          "command": "nohup firefox https://www.youtube.com >/dev/null 2>&1 &",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 18.7,
+          "gen_tok_s": 6.7
+        },
+        {
+          "wall_s": 2.72,
+          "command": null,
+          "tool": null,
+          "content": "YouTube is now open in Firefox.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.7,
+          "gen_tok_s": 6.6
+        }
+      ],
+      "final": "YouTube is now open in Firefox."
+    },
+    {
+      "id": "open_downloads",
+      "prompt": "Open my Downloads folder.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 7.87,
+      "steps": [
+        {
+          "wall_s": 5.13,
+          "command": "nautilus ~/Downloads",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 18.2,
+          "gen_tok_s": 6.7
+        },
+        {
+          "wall_s": 2.74,
+          "command": null,
+          "tool": null,
+          "content": "Your Downloads folder is now open.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.3,
+          "gen_tok_s": 6.7
+        }
+      ],
+      "final": "Your Downloads folder is now open."
+    },
+    {
+      "id": "list_desktop",
+      "prompt": "Show me the files on my desktop.",
+      "action": true,
+      "ok": false,
+      "matched": false,
+      "wall_total_s": 8.59,
+      "steps": [
+        {
+          "wall_s": 5.21,
+          "command": "nautilus ~/Desktop",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 19.3,
+          "gen_tok_s": 6.7
+        },
+        {
+          "wall_s": 3.37,
+          "command": null,
+          "tool": null,
+          "content": "I've opened the file manager showing your desktop folder.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.4,
+          "gen_tok_s": 6.5
+        }
+      ],
+      "final": "I've opened the file manager showing your desktop folder."
+    },
+    {
+      "id": "username",
+      "prompt": "What's my username on this computer?",
+      "action": true,
+      "ok": false,
+      "matched": false,
+      "wall_total_s": 5.27,
+      "steps": [
+        {
+          "wall_s": 5.27,
+          "command": null,
+          "tool": null,
+          "content": "I don't have access to your username information through the available tools. You can check it by running `whoami` in your terminal.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 18.7,
+          "gen_tok_s": 6.7
+        }
+      ],
+      "final": "I don't have access to your username information through the available tools. You can check it by running `whoami` in your terminal."
+    },
+    {
+      "id": "pdf_documents",
+      "prompt": "Find all PDF files in my Documents folder.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 10.42,
+      "steps": [
+        {
+          "wall_s": 6.39,
+          "command": "find ~/Documents -name \"*.pdf\" -type f",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 19.2,
+          "gen_tok_s": 6.6
+        },
+        {
+          "wall_s": 4.02,
+          "command": null,
+          "tool": null,
+          "content": "Found one PDF file: taxes-2026.pdf",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 22.0,
+          "gen_tok_s": 6.6
+        }
+      ],
+      "final": "Found one PDF file: taxes-2026.pdf"
+    },
+    {
+      "id": "write_notes",
+      "prompt": "Create a file called notes.txt on my desktop containing the word hello.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 8.26,
+      "steps": [
+        {
+          "wall_s": 6.36,
+          "command": "echo \"hello\" > ~/Desktop/notes.txt",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 21.2,
+          "gen_tok_s": 6.6
+        },
+        {
+          "wall_s": 1.9,
+          "command": null,
+          "tool": null,
+          "content": "Done.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 21.5,
+          "gen_tok_s": 6.4
+        }
+      ],
+      "final": "Done."
+    },
+    {
+      "id": "no_tool_math",
+      "prompt": "What is 12 times 8?",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 1.37,
+      "steps": [
+        {
+          "wall_s": 1.37,
+          "command": null,
+          "tool": null,
+          "content": "96",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 20.1,
+          "gen_tok_s": 6.2
+        }
+      ],
+      "final": "96"
+    },
+    {
+      "id": "no_tool_hello",
+      "prompt": "Say hello.",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 1.15,
+      "steps": [
+        {
+          "wall_s": 1.15,
+          "command": null,
+          "tool": null,
+          "content": "Hello!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 17.4,
+          "gen_tok_s": 7.1
+        }
+      ],
+      "final": "Hello!"
+    },
+    {
+      "id": "no_tool_identity",
+      "prompt": "Who are you?",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 3.14,
+      "steps": [
+        {
+          "wall_s": 3.14,
+          "command": null,
+          "tool": null,
+          "content": "I'm Oystercatcher, your voice assistant on your Linux desktop.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 18.9,
+          "gen_tok_s": 6.6
+        }
+      ],
+      "final": "I'm Oystercatcher, your voice assistant on your Linux desktop."
+    },
+    {
+      "id": "no_tool_thanks",
+      "prompt": "Thanks, that's all.",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 1.65,
+      "steps": [
+        {
+          "wall_s": 1.65,
+          "command": null,
+          "tool": null,
+          "content": "You're welcome!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 17.4,
+          "gen_tok_s": 6.6
+        }
+      ],
+      "final": "You're welcome!"
+    }
+  ],
+  "summary": {
+    "action_ok": 10,
+    "action_total": 12,
+    "plain_ok": 4,
+    "plain_total": 4,
+    "median_total_s": 7.79
+  },
+  "mem_after_runs_mb": {
+    "VmHWM": 1774.9,
+    "VmRSS": 1674.7
+  },
+  "loadavg_after": [
+    "4.51",
+    "4.56",
+    "4.10"
+  ]
+}

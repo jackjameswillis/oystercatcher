@@ -1,0 +1,452 @@
+{
+  "name": "omni_2b_dspark",
+  "args": [
+    "/home/jack/liquid-omni/bin/llama-b13735/llama-server",
+    "-m",
+    "/home/jack/llama-bench/models/LFM3-Omni-2B-Q4_K_M.gguf",
+    "--mmproj",
+    "/home/jack/llama-bench/models/mmproj-LFM3-Omni-2B-Q8_0.gguf",
+    "-md",
+    "/home/jack/llama-bench/models/dspark-lite32K-Paretrix-Balanced.gguf",
+    "--spec-type",
+    "draft-dspark",
+    "--spec-draft-n-max",
+    "3",
+    "-t",
+    "4",
+    "-c",
+    "4096",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--reasoning",
+    "off",
+    "--jinja",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18090",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "tasks": [
+    {
+      "id": "open_firefox",
+      "prompt": "Open Firefox.",
+      "action": true,
+      "wall1_s": 7.46,
+      "pp_tok_s": 43.4,
+      "gen_tok_s": 14.3,
+      "prompt_n": 312,
+      "predicted_n": 3,
+      "finish": "stop",
+      "content": "firefox",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": false,
+      "detail": "no tool call"
+    },
+    {
+      "id": "open_terminal",
+      "prompt": "Open a terminal.",
+      "action": true,
+      "wall1_s": 1.86,
+      "pp_tok_s": 42.6,
+      "gen_tok_s": 10.5,
+      "prompt_n": 14,
+      "predicted_n": 17,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ptyxis\"}"
+          },
+          "id": "AxBf2LW4uVvHkH3LJPD3yJMnmb9vS6wW"
+        }
+      ],
+      "command": "ptyxis",
+      "ok": true,
+      "detail": null,
+      "wall2_s": 0.89,
+      "content2": "The terminal is open.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_calculator",
+      "prompt": "Open the calculator.",
+      "action": true,
+      "wall1_s": 1.73,
+      "pp_tok_s": 42.8,
+      "gen_tok_s": 13.6,
+      "prompt_n": 14,
+      "predicted_n": 20,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"gnome-calculator\"}"
+          },
+          "id": "VgpqWCOsAQy3KZZbaW9EpkUSHyuTMyhJ"
+        }
+      ],
+      "command": "gnome-calculator",
+      "ok": true,
+      "detail": null,
+      "wall2_s": 0.89,
+      "content2": "The calculator is now open.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_files",
+      "prompt": "Open the file manager.",
+      "action": true,
+      "wall1_s": 0.78,
+      "pp_tok_s": 40.8,
+      "gen_tok_s": 7.4,
+      "prompt_n": 15,
+      "predicted_n": 4,
+      "finish": "stop",
+      "content": "Nautilus",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": false,
+      "detail": "no tool call"
+    },
+    {
+      "id": "open_settings",
+      "prompt": "Open the Settings app.",
+      "action": true,
+      "wall1_s": 2.32,
+      "pp_tok_s": 44.3,
+      "gen_tok_s": 10.1,
+      "prompt_n": 15,
+      "predicted_n": 21,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"Settings = gnome-control-center\"}"
+          },
+          "id": "QSaHNItXLXRlsJsHGYK9pLtX0WYBNEJl"
+        }
+      ],
+      "command": "Settings = gnome-control-center",
+      "ok": true,
+      "detail": null,
+      "wall2_s": 1.24,
+      "content2": "The Settings app is now open.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "mkdir_desktop",
+      "prompt": "Create a folder called test on my desktop.",
+      "action": true,
+      "wall1_s": 2.29,
+      "pp_tok_s": 41.8,
+      "gen_tok_s": 10.9,
+      "prompt_n": 19,
+      "predicted_n": 21,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"mkdir -p ~/test\"}"
+          },
+          "id": "I2hfpphWOdguOsa5xhAMMaIvr9MmgzDr"
+        }
+      ],
+      "command": "mkdir -p ~/test",
+      "ok": false,
+      "detail": "command mismatch: 'mkdir -p ~/test'",
+      "wall2_s": 1.67,
+      "content2": "The folder `test` has been created on your desktop.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_youtube",
+      "prompt": "Open YouTube in Firefox.",
+      "action": true,
+      "wall1_s": 1.58,
+      "pp_tok_s": 37.7,
+      "gen_tok_s": 6.8,
+      "prompt_n": 15,
+      "predicted_n": 9,
+      "finish": "stop",
+      "content": "ptyxis firefox --open youtube.com",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": false,
+      "detail": "no tool call"
+    },
+    {
+      "id": "open_downloads",
+      "prompt": "Open my Downloads folder.",
+      "action": true,
+      "wall1_s": 3.11,
+      "pp_tok_s": 29.9,
+      "gen_tok_s": 8.2,
+      "prompt_n": 16,
+      "predicted_n": 22,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls -la ~/Downloads\"}"
+          },
+          "id": "U60iQdZShBp4Rc2uKA1VMZhxE4BoPRBi"
+        }
+      ],
+      "command": "ls -la ~/Downloads",
+      "ok": false,
+      "detail": "command mismatch: 'ls -la ~/Downloads'",
+      "wall2_s": 1.94,
+      "content2": "The Downloads folder exists and is empty.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "list_desktop",
+      "prompt": "Show me the files on my desktop.",
+      "action": true,
+      "wall1_s": 2.58,
+      "pp_tok_s": 37.5,
+      "gen_tok_s": 8.6,
+      "prompt_n": 18,
+      "predicted_n": 19,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls -la ~/\"}"
+          },
+          "id": "4u2Mz3v3hjimWR7LQDBngehViLxwrAFk"
+        }
+      ],
+      "command": "ls -la ~/",
+      "ok": false,
+      "detail": "command mismatch: 'ls -la ~/'",
+      "wall2_s": 2.07,
+      "content2": "On your desktop, you have the following files:\n\n- notes.txt\n- test/",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "username",
+      "prompt": "What's my username on this computer?",
+      "action": true,
+      "wall1_s": 2.58,
+      "pp_tok_s": 41.8,
+      "gen_tok_s": 9.3,
+      "prompt_n": 18,
+      "predicted_n": 21,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"pgrep -f -u\"}"
+          },
+          "id": "1sHJVtgD6dnPPteyePbceJq6CF15AMm7"
+        }
+      ],
+      "command": "pgrep -f -u",
+      "ok": false,
+      "detail": "command mismatch: 'pgrep -f -u'",
+      "wall2_s": 1.17,
+      "content2": "Your username on this computer is **jack**.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "pdf_documents",
+      "prompt": "Find all PDF files in my Documents folder.",
+      "action": true,
+      "wall1_s": 3.66,
+      "pp_tok_s": 39.3,
+      "gen_tok_s": 9.8,
+      "prompt_n": 19,
+      "predicted_n": 32,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"find /home/oystercatcher/Documents -type f -name \\\"*.pdf\\\"\"}"
+          },
+          "id": "yvHsYhRxvkq53RSk8grdV0Lbe0Y3T9Zo"
+        }
+      ],
+      "command": "find /home/oystercatcher/Documents -type f -name \"*.pdf\"",
+      "ok": true,
+      "detail": null,
+      "wall2_s": 2.54,
+      "content2": "Found 1 PDF file in your Documents folder: /home/jack/Documents/taxes-2026.pdf",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "write_notes",
+      "prompt": "Create a file called notes.txt on my desktop containing the word hello.",
+      "action": true,
+      "wall1_s": 2.56,
+      "pp_tok_s": 48.7,
+      "gen_tok_s": 8.8,
+      "prompt_n": 24,
+      "predicted_n": 19,
+      "finish": "tool_calls",
+      "content": "",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls -l ~/\"}"
+          },
+          "id": "M7QCynRf8ebYq1GhXXrUvBuk2jcoLiDs"
+        }
+      ],
+      "command": "ls -l ~/",
+      "ok": false,
+      "detail": "command mismatch: 'ls -l ~/'",
+      "wall2_s": 2.59,
+      "content2": "",
+      "tool_calls2": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls -l /home/\"}"
+          },
+          "id": "Zs7PiyHed7CB618LInTRsnepKwUlyJBA"
+        }
+      ],
+      "post_ok": false,
+      "post_detail": "called tool again"
+    },
+    {
+      "id": "no_tool_math",
+      "prompt": "What is 12 times 8?",
+      "action": false,
+      "wall1_s": 0.86,
+      "pp_tok_s": 36.8,
+      "gen_tok_s": 22.1,
+      "prompt_n": 18,
+      "predicted_n": 9,
+      "finish": "stop",
+      "content": "12 times 8 is 96.",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "no_tool_hello",
+      "prompt": "Say hello.",
+      "action": false,
+      "wall1_s": 0.52,
+      "pp_tok_s": 36.3,
+      "gen_tok_s": 12.8,
+      "prompt_n": 13,
+      "predicted_n": 3,
+      "finish": "stop",
+      "content": "Hello!",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "no_tool_identity",
+      "prompt": "Who are you?",
+      "action": false,
+      "wall1_s": 2.54,
+      "pp_tok_s": 33.5,
+      "gen_tok_s": 12.3,
+      "prompt_n": 14,
+      "predicted_n": 27,
+      "finish": "stop",
+      "content": "I am Oystercatcher, a voice assistant built on the Linux desktop environment (Ubuntu with GNOME on Wayland).",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "no_tool_thanks",
+      "prompt": "Thanks, that's all.",
+      "action": false,
+      "wall1_s": 1.55,
+      "pp_tok_s": 38.6,
+      "gen_tok_s": 15.9,
+      "prompt_n": 16,
+      "predicted_n": 19,
+      "finish": "stop",
+      "content": "You're welcome! Let me know if there's anything else I can help you with.",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "load_s": 9.75,
+  "summary": {
+    "action_ok": 4,
+    "action_total": 12,
+    "post_ok": 8,
+    "plain_ok": 4,
+    "plain_total": 4,
+    "median_first_wall_s": 2.32
+  }
+}

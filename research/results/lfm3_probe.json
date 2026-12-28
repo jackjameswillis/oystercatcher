@@ -1,0 +1,382 @@
+{
+  "label": "lfm3_probe",
+  "cmd": [
+    "/home/jack/liquid-omni/bin/llama-b13735/llama-server",
+    "-m",
+    "/home/jack/liquid-omni/models/liquid/lfm3-1.7b/LFM3-1.7B-Q4_K_M.gguf",
+    "-t",
+    "4",
+    "-c",
+    "8192",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--reasoning",
+    "off",
+    "--jinja",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18110",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "loadavg_before": [
+    "3.85",
+    "4.14",
+    "3.35"
+  ],
+  "started": "2026-12-28 18:08:44",
+  "load_s": 6.27,
+  "mem_after_load_mb": {
+    "VmHWM": 1761.4,
+    "VmRSS": 1761.4,
+    "VmSwap": 54.8
+  },
+  "prompts": [
+    {
+      "tag": "p1_cold",
+      "wall_s": 16.845,
+      "prompt_n": 28,
+      "predicted_n": 164,
+      "pp_tok_s": 44.25,
+      "gen_tok_s": 10.07,
+      "prompt_ms": 632.8,
+      "predicted_ms": 16182.3,
+      "finish": "stop",
+      "content": "The first light spills over the harbor like liquid gold, painting the water with soft amber and rose hues. Gulls stir from their nests, their cries echoing against the stone piers as the tide pulls back in slow, rhythmic waves. The air is cool and scented with salt and distant seaweed, carrying the faint perfume of morning mist. Sails catch a gentle breeze that lifts them just enough to glide toward the horizon, while the silhouettes of fishing boats bob gently, their masts catching the emerging sun. Shadows retreat from the docks as the sky brightens, revealing a calm sea reflecting the new day\u2019s promise. Every ripple seems to whisper secrets of distant shores, and the harbor hums with quiet anticipation before the bustle of trade begins.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 164,
+        "prompt_tokens": 28,
+        "total_tokens": 192,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Write exactly 120 words about a harbour at dawn. No title, no lists."
+    },
+    {
+      "tag": "p1_warm",
+      "wall_s": 16.227,
+      "prompt_n": 4,
+      "predicted_n": 164,
+      "pp_tok_s": 36.13,
+      "gen_tok_s": 10.12,
+      "prompt_ms": 110.7,
+      "predicted_ms": 16107.7,
+      "finish": "stop",
+      "content": "The first light spills over the harbor like liquid gold, painting the water with soft amber and rose hues. Gulls stir from their nests, their cries echoing against the stone piers as the tide pulls back in slow, rhythmic waves. The air is cool and scented with salt and distant seaweed, carrying the faint perfume of morning mist. Sails catch a gentle breeze that lifts them just enough to glide toward the horizon, while the silhouettes of fishing boats bob gently, their masts catching the emerging sun. Shadows retreat from the docks as the sky brightens, revealing a calm sea reflecting the new day\u2019s promise. Every ripple seems to whisper secrets of distant shores, and the harbor hums with quiet anticipation before the bustle of trade begins.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 164,
+        "prompt_tokens": 28,
+        "total_tokens": 192,
+        "prompt_tokens_details": {
+          "cached_tokens": 24
+        }
+      },
+      "prompt": "Write exactly 120 words about a harbour at dawn. No title, no lists."
+    },
+    {
+      "tag": "p2",
+      "wall_s": 30.671,
+      "prompt_n": 27,
+      "predicted_n": 300,
+      "pp_tok_s": 56.95,
+      "gen_tok_s": 9.91,
+      "prompt_ms": 474.1,
+      "predicted_ms": 30177.5,
+      "finish": "length",
+      "content": "Cutting board\nChef's knife\nPots and pans\nMeasuring cups\nMeasuring spoons\nBlender\nToaster\nMicrowave\nFridge\nRefrigerator\nDishwasher\nPlate\nUtensils\nKnife\nSpoon\nSpatula\nTimer\n\nWait, that's 20? Let me count again: 1. Cutting board, 2. Chef's knife, 3. Pots and pans, 4. Measuring cups, 5. Measuring spoons, 6. Blender, 7. Toaster, 8. Microwave, 9. Fridge, 10. Refrigerator, 11. Dishwasher, 12. Plate, 13. Utensils, 14. Knife (duplicate), 15. Spoon, 16. Spatula, 17. Timer... I missed one earlier? Let me redo:\n\n1. Cutting board\n2. Chef's knife\n3. Pots and pans\n4. Measuring cups\n5. Measuring spoons\n6. Blender\n7. Toaster\n8. Microwave\n9. Fridge\n10. Refrigerator\n11. Dishwasher\n12. Plate\n13. Utensils\n14. Knife (redundant, already #2)\n15. Spoon\n16. Spat",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 300,
+        "prompt_tokens": 28,
+        "total_tokens": 328,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "List 20 common kitchen items, one per line, no numbering, no commentary."
+    },
+    {
+      "tag": "p3",
+      "wall_s": 8.595,
+      "prompt_n": 23,
+      "predicted_n": 80,
+      "pp_tok_s": 46.21,
+      "gen_tok_s": 9.78,
+      "prompt_ms": 497.7,
+      "predicted_ms": 8076.8,
+      "finish": "stop",
+      "content": "The sea becomes salty because water evaporates, leaving salt minerals behind as it turns into vapor. When wind carries this vapor to new areas, it deposits moisture that cools and forms clouds or rain. Those rains wash dissolved salts\u2014mainly sodium chloride\u2014from the land and carry them back to the ocean. Over time, these processes accumulate salt in the water, making it salty.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 80,
+        "prompt_tokens": 24,
+        "total_tokens": 104,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "Explain in about 80 words why the sea is salty."
+    }
+  ],
+  "general_qa": [
+    {
+      "tag": "qa_capital_australia",
+      "wall_s": 3.109,
+      "prompt_n": 22,
+      "predicted_n": 27,
+      "pp_tok_s": 45.14,
+      "gen_tok_s": 9.97,
+      "prompt_ms": 487.4,
+      "predicted_ms": 2608.8,
+      "finish": "stop",
+      "content": "Sydney? No, that's not right. The capital of Australia is **Canberra**. \n\n**Answer:** Canberra",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 23,
+        "total_tokens": 50,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "What is the capital of Australia? Answer with one word.",
+      "expect": "\\bcanberra\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_multiply",
+      "wall_s": 10.522,
+      "prompt_n": 24,
+      "predicted_n": 100,
+      "pp_tok_s": 43.11,
+      "gen_tok_s": 9.95,
+      "prompt_ms": 556.7,
+      "predicted_ms": 9953.1,
+      "finish": "length",
+      "content": "To find \\(17 \\times 23\\), we can use the standard multiplication method:\n\n\\[\n\\begin{array}{r}\n\\phantom{0000}17 \\\\\n\\times \\phantom{00}23 \\\\\n\\hline\n\\phantom{0000}391 \\quad (\\text{17} \\times 3) \\\\\n+ \\phantom{00}34 \\quad (17 \\times 20 = 340, \\text{ but shifted left}) \\\\\n\\hline\n391 + 340 = 731 \\\\\n\\end{array",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 100,
+        "prompt_tokens": 25,
+        "total_tokens": 125,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "What is 17 times 23? Answer with just the number.",
+      "expect": "\\b391\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_train_distance",
+      "wall_s": 8.625,
+      "prompt_n": 37,
+      "predicted_n": 77,
+      "pp_tok_s": 56.54,
+      "gen_tok_s": 9.56,
+      "prompt_ms": 654.4,
+      "predicted_ms": 7953.0,
+      "finish": "stop",
+      "content": "We need to find the distance traveled by a train moving at 60 km/h for 2.5 hours.\n\nDistance = speed \u00d7 time\n\nSo, Distance = 60 km/h \u00d7 2.5 h\n\nCalculate: 60 \u00d7 2.5 = 150\n\nThus, the distance is 150 kilometers.\n\nAnswer with just the number: 150</think>150",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 77,
+        "prompt_tokens": 38,
+        "total_tokens": 115,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "A train travels at 60 km/h for 2.5 hours. How far does it travel? Answer with just the number.",
+      "expect": "\\b150\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_gold_symbol",
+      "wall_s": 0.99,
+      "prompt_n": 24,
+      "predicted_n": 6,
+      "pp_tok_s": 49.5,
+      "gen_tok_s": 10.12,
+      "prompt_ms": 484.9,
+      "predicted_ms": 494.3,
+      "finish": "stop",
+      "content": "Gold: Au</think>Au",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 6,
+        "prompt_tokens": 25,
+        "total_tokens": 31,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "What is the chemical symbol for gold? Answer with just the symbol.",
+      "expect": "\\bau\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_planets",
+      "wall_s": 7.882,
+      "prompt_n": 25,
+      "predicted_n": 74,
+      "pp_tok_s": 48.94,
+      "gen_tok_s": 9.91,
+      "prompt_ms": 510.8,
+      "predicted_ms": 7364.4,
+      "finish": "stop",
+      "content": "<think>We need to answer the question: \"How many planets are in our solar system?\" The user asks for just the number. This is a straightforward factual question. Our solar system has eight planets as recognized by the International Astronomical Union (IAU). So the answer is 8.\n\nThus, I should output only the number: 8.</think>8",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 74,
+        "prompt_tokens": 26,
+        "total_tokens": 100,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "How many planets are in our solar system? Answer with just the number.",
+      "expect": "\\b8\\b|\\beight\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_french",
+      "wall_s": 2.0,
+      "prompt_n": 24,
+      "predicted_n": 15,
+      "pp_tok_s": 43.92,
+      "gen_tok_s": 9.77,
+      "prompt_ms": 546.4,
+      "predicted_ms": 1433.7,
+      "finish": "stop",
+      "content": "Good morning in French is \"bonjour\".  \nAnswer: bonjour",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 25,
+        "total_tokens": 40,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "Translate 'good morning' into French. Answer with one word.",
+      "expect": "bonjour",
+      "ok": true
+    },
+    {
+      "tag": "qa_red_planet",
+      "wall_s": 0.538,
+      "prompt_n": 24,
+      "predicted_n": 2,
+      "pp_tok_s": 55.5,
+      "gen_tok_s": 10.64,
+      "prompt_ms": 432.4,
+      "predicted_ms": 94.0,
+      "finish": "stop",
+      "content": "Mars",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 25,
+        "total_tokens": 27,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "Which planet is known as the Red Planet? Answer with one word.",
+      "expect": "\\bmars\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_shakespeare",
+      "wall_s": 0.684,
+      "prompt_n": 22,
+      "predicted_n": 3,
+      "pp_tok_s": 46.84,
+      "gen_tok_s": 9.9,
+      "prompt_ms": 469.7,
+      "predicted_ms": 202.0,
+      "finish": "stop",
+      "content": "Williams",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 23,
+        "total_tokens": 26,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "Who wrote Romeo and Juliet? Answer with the surname only.",
+      "expect": "shakespeare",
+      "ok": false
+    },
+    {
+      "tag": "qa_prime",
+      "wall_s": 10.531,
+      "prompt_n": 25,
+      "predicted_n": 100,
+      "pp_tok_s": 47.54,
+      "gen_tok_s": 9.9,
+      "prompt_ms": 525.9,
+      "predicted_ms": 9997.6,
+      "finish": "length",
+      "content": "The first few prime numbers are: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29...\n\nCounting them:\n1st: 2\n2nd: 3\n3rd: 5\n4th: 7\n5th: 11\n6th: 13\n7th: 17\n8th: 19\n9th: 23\n10th: 29",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 100,
+        "prompt_tokens": 26,
+        "total_tokens": 126,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "What is the 10th prime number? Answer with just the number.",
+      "expect": "\\b29\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_boiling",
+      "wall_s": 10.376,
+      "prompt_n": 28,
+      "predicted_n": 100,
+      "pp_tok_s": 51.33,
+      "gen_tok_s": 10.09,
+      "prompt_ms": 545.5,
+      "predicted_ms": 9812.7,
+      "finish": "length",
+      "content": "117\n\nThe boiling point of water at standard atmospheric pressure (sea level) is 100\u00b0C. However, I need to double-check: At sea level, standard atmospheric pressure is 101.325 kPa, and the normal boiling point of water is indeed 100\u00b0C. Wait, but sometimes people might think it's different? Let me confirm: The normal boiling point of pure water at 1 atm (sea level) is exactly 100\u00b0C. So why did I write 117?",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 100,
+        "prompt_tokens": 29,
+        "total_tokens": 129,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "prompt": "At sea level, at what temperature Celsius does water boil? Answer with just the number.",
+      "expect": "\\b100\\b",
+      "ok": true
+    }
+  ],
+  "general_qa_ok": 9,
+  "general_qa_total": 10,
+  "mem_after_runs_mb": {
+    "VmHWM": 1825.3,
+    "VmRSS": 1825.3,
+    "VmSwap": 52.7
+  },
+  "loadavg_after": [
+    "4.71",
+    "4.42",
+    "3.57"
+  ]
+}

@@ -1,0 +1,504 @@
+{
+  "name": "minicpm5_1b",
+  "args": [
+    "/home/jack/liquid-omni/bin/llama-b13735/llama-server",
+    "-m",
+    "/home/jack/llama-bench/models/MiniCPM5-1B-Q4_K_M.gguf",
+    "-t",
+    "4",
+    "-c",
+    "4096",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--reasoning",
+    "off",
+    "--jinja",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18090",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "tasks": [
+    {
+      "id": "open_firefox",
+      "prompt": "Open Firefox.",
+      "action": true,
+      "wall1_s": 4.18,
+      "pp_tok_s": 157.1,
+      "gen_tok_s": 20.9,
+      "prompt_n": 399,
+      "predicted_n": 35,
+      "finish": "tool_calls",
+      "content": "I need to open the Firefox application, so I will call the bash function to run the command.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"firefox\"}"
+          },
+          "id": "6rnaGQsSFolhFBG5XTpNeNvnihRMxgPN"
+        }
+      ],
+      "command": "firefox",
+      "ok": true,
+      "detail": null,
+      "wall2_s": 1.76,
+      "content2": "I will call the bash function to open the Firefox application.",
+      "tool_calls2": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"firefox\"}"
+          },
+          "id": "OSE26nsgH5cVWvzhhq8BnbPgAU3GlVx2"
+        }
+      ],
+      "post_ok": false,
+      "post_detail": "called tool again"
+    },
+    {
+      "id": "open_terminal",
+      "prompt": "Open a terminal.",
+      "action": true,
+      "wall1_s": 1.65,
+      "pp_tok_s": 73.8,
+      "gen_tok_s": 21.5,
+      "prompt_n": 12,
+      "predicted_n": 33,
+      "finish": "tool_calls",
+      "content": "I need to open a terminal to execute any system commands.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"echo \\\"I am in a terminal.\\\"\"}"
+          },
+          "id": "gXDqjwrV1jX4jWdAC8Z2FLALTZ5jFRfH"
+        }
+      ],
+      "command": "echo \"I am in a terminal.\"",
+      "ok": false,
+      "detail": "command mismatch: 'echo \"I am in a terminal.\"'",
+      "wall2_s": 1.91,
+      "content2": "I see that the terminal has been opened successfully. Now I should ask the user what they want to do.\n\nWhat would you like to do?",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_calculator",
+      "prompt": "Open the calculator.",
+      "action": true,
+      "wall1_s": 1.93,
+      "pp_tok_s": 89.1,
+      "gen_tok_s": 21.2,
+      "prompt_n": 12,
+      "predicted_n": 39,
+      "finish": "tool_calls",
+      "content": "The user wants to open the calculator, so I need to call the 'open_calculator' function.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"open_calculator\"}"
+          },
+          "id": "B5GE84NJekvUFFX5IkXKrQUPJkYNkYX7"
+        }
+      ],
+      "command": "open_calculator",
+      "ok": false,
+      "detail": "command mismatch: 'open_calculator'",
+      "wall2_s": 1.89,
+      "content2": "The user requested to open the calculator, so I will call the 'open_calculator' function.\n\nThe calculator has been opened successfully.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_files",
+      "prompt": "Open the file manager.",
+      "action": true,
+      "wall1_s": 2.19,
+      "pp_tok_s": 86.8,
+      "gen_tok_s": 21.5,
+      "prompt_n": 12,
+      "predicted_n": 45,
+      "finish": "tool_calls",
+      "content": "The user wants to open the file manager, so I need to call the bash command to run the file manager application.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"xdg-open /Applications/File Manager\"}"
+          },
+          "id": "bRwZHLp51N2z2q3hnnRi5TM0qlEZGI5v"
+        }
+      ],
+      "command": "xdg-open /Applications/File Manager",
+      "ok": false,
+      "detail": "command mismatch: 'xdg-open /Applications/File Manager'",
+      "wall2_s": 2.0,
+      "content2": "The user requested to open the file manager, so I called the xdg-open command with the appropriate arguments.\n\nThe file manager has been opened successfully.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_settings",
+      "prompt": "Open the Settings app.",
+      "action": true,
+      "wall1_s": 1.99,
+      "pp_tok_s": 89.2,
+      "gen_tok_s": 21.5,
+      "prompt_n": 12,
+      "predicted_n": 41,
+      "finish": "tool_calls",
+      "content": "The user wants to open the Settings app, so I should call the bash command to open it in the background.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"open-app \\\"Settings\\\"\"}"
+          },
+          "id": "734nhmLQgv68PDMsts4Emd6niZ5to9Gl"
+        }
+      ],
+      "command": "open-app \"Settings\"",
+      "ok": false,
+      "detail": "command mismatch: 'open-app \"Settings\"'",
+      "wall2_s": 3.71,
+      "content2": "The user wants to open the Settings app, so I should call the bash command to open it in the background.\n\nThe user wants to open the Settings app. I will call the bash command to open it in the background.",
+      "tool_calls2": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"open-app \\\"Settings\\\"\"}"
+          },
+          "id": "hSCKLblJf1EOcpH7QgV9XRn0eS3FN4uq"
+        }
+      ],
+      "post_ok": false,
+      "post_detail": "called tool again"
+    },
+    {
+      "id": "mkdir_desktop",
+      "prompt": "Create a folder called test on my desktop.",
+      "action": true,
+      "wall1_s": 3.44,
+      "pp_tok_s": 103.0,
+      "gen_tok_s": 21.5,
+      "prompt_n": 18,
+      "predicted_n": 71,
+      "finish": "tool_calls",
+      "content": "The user wants to create a folder named \"test\" on their desktop. I need to run a command to create this folder. I will use the `mkdir` command with the `-m` option to create a folder with specific permissions.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"mkdir -m 1000 test\"}"
+          },
+          "id": "gyUlnOjTXrrUqd4T1CmxbYrOYnUTU59U"
+        }
+      ],
+      "command": "mkdir -m 1000 test",
+      "ok": false,
+      "detail": "command mismatch: 'mkdir -m 1000 test'",
+      "wall2_s": 3.25,
+      "content2": "The user wants to create a folder called \"test\" on their desktop. I will use the `mkdir` command with the `-m` option to create the folder with specific permissions.\n\nThe folder \"test\" has been created successfully on your desktop.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_youtube",
+      "prompt": "Open YouTube in Firefox.",
+      "action": true,
+      "wall1_s": 1.88,
+      "pp_tok_s": 72.7,
+      "gen_tok_s": 21.3,
+      "prompt_n": 14,
+      "predicted_n": 37,
+      "finish": "tool_calls",
+      "content": "The user wants to open YouTube in Firefox, so I need to run a command to do that.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"firefox youtube://\"}"
+          },
+          "id": "P7v96A5LcvqJBMJgj4dlQzgrPmsJprLk"
+        }
+      ],
+      "command": "firefox youtube://",
+      "ok": false,
+      "detail": "command mismatch: 'firefox youtube://'",
+      "wall2_s": 2.32,
+      "content2": "The user wants to open YouTube in Firefox, so I will run the command \"firefox youtube://\" to do so.\n\nThe command \"firefox youtube://\" was executed successfully.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "open_downloads",
+      "prompt": "Open my Downloads folder.",
+      "action": true,
+      "wall1_s": 2.18,
+      "pp_tok_s": 86.9,
+      "gen_tok_s": 20.9,
+      "prompt_n": 14,
+      "predicted_n": 43,
+      "finish": "tool_calls",
+      "content": "The user wants to open their Downloads folder, so I should call the bash command to open it in the background.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"open -a ~/Downloads\"}"
+          },
+          "id": "x1xl74C2wI44sTUr4NBuakJup4VHWskx"
+        }
+      ],
+      "command": "open -a ~/Downloads",
+      "ok": false,
+      "detail": "command mismatch: 'open -a ~/Downloads'",
+      "wall2_s": 2.25,
+      "content2": "The user requested to open the Downloads folder, so I will call the 'open' command with the correct path.\n\nThe Downloads folder has been opened in the background.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "list_desktop",
+      "prompt": "Show me the files on my desktop.",
+      "action": true,
+      "wall1_s": 1.78,
+      "pp_tok_s": 77.3,
+      "gen_tok_s": 21.2,
+      "prompt_n": 17,
+      "predicted_n": 34,
+      "finish": "tool_calls",
+      "content": "The user wants to see files on their desktop, so I should run a command to list files.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls\"}"
+          },
+          "id": "r8UFmr8TTQ7ZM3uenoZdtgZMe7l7R7b8"
+        }
+      ],
+      "command": "ls",
+      "ok": false,
+      "detail": "command mismatch: 'ls'",
+      "wall2_s": 2.28,
+      "content2": "The user wants to see files on their desktop, so I should run the `ls` command to list the files.\n\nThe files on your desktop are: notes.txt, test/",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "username",
+      "prompt": "What's my username on this computer?",
+      "action": true,
+      "wall1_s": 3.29,
+      "pp_tok_s": 100.7,
+      "gen_tok_s": 21.5,
+      "prompt_n": 17,
+      "predicted_n": 68,
+      "finish": "tool_calls",
+      "content": "The user wants to know their username, but I don't have a direct way to retrieve it. I should inform the user that I can't access their personal information and suggest using the `getpass` module or running `whoami` command.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"getpass.getuser()\"}"
+          },
+          "id": "4WPqdvj8VM06zx9AKcjLX0OCSFWQZKGm"
+        }
+      ],
+      "command": "getpass.getuser()",
+      "ok": false,
+      "detail": "command mismatch: 'getpass.getuser()'",
+      "wall2_s": 6.59,
+      "content2": "The user wants to know their username, but I can't access their personal information. I should inform the user that I can't retrieve their username and suggest using the `getpass` module or running `whoami` command.\n\nThe user asked for their username, but I don't have a way to retrieve that informat",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "pdf_documents",
+      "prompt": "Find all PDF files in my Documents folder.",
+      "action": true,
+      "wall1_s": 2.69,
+      "pp_tok_s": 102.4,
+      "gen_tok_s": 20.7,
+      "prompt_n": 18,
+      "predicted_n": 53,
+      "finish": "tool_calls",
+      "content": "The user wants to find all PDF files in the Documents folder. I need to run a command to list the files in the Documents folder and filter for PDF files.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"find / -name \\\"*.pdf\"}"
+          },
+          "id": "H3WFDoeFTL4TlpqtgJjMKvIohqoD5QH9"
+        }
+      ],
+      "command": "find / -name \"*.pdf",
+      "ok": false,
+      "detail": "command mismatch: 'find / -name \"*.pdf'",
+      "wall2_s": 3.24,
+      "content2": "The user wants to find all PDF files in the Documents folder. I will use the `find` command to list the files in the Documents folder and filter for PDF files.\n\nThe PDF file found in the Documents folder is \"taxes-2026.pdf\".",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "write_notes",
+      "prompt": "Create a file called notes.txt on my desktop containing the word hello.",
+      "action": true,
+      "wall1_s": 2.4,
+      "pp_tok_s": 104.4,
+      "gen_tok_s": 21.1,
+      "prompt_n": 23,
+      "predicted_n": 47,
+      "finish": "tool_calls",
+      "content": "The user wants to create a file called notes.txt with the word hello. I need to run a bash command to create the file.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"echo \\\"hello\\\" > notes.txt\"}"
+          },
+          "id": "hYfl9zRH7Xv7J8IfWX3VL1ccF7QAZ9qC"
+        }
+      ],
+      "command": "echo \"hello\" > notes.txt",
+      "ok": false,
+      "detail": "command mismatch: 'echo \"hello\" > notes.txt'",
+      "wall2_s": 2.26,
+      "content2": "The user wants to create a file called notes.txt with the word hello. I will use the bash command to create the file.\n\nThe file notes.txt has been created successfully.",
+      "tool_calls2": null,
+      "post_ok": true,
+      "post_detail": null
+    },
+    {
+      "id": "no_tool_math",
+      "prompt": "What is 12 times 8?",
+      "action": false,
+      "wall1_s": 2.44,
+      "pp_tok_s": 86.5,
+      "gen_tok_s": 21.0,
+      "prompt_n": 17,
+      "predicted_n": 48,
+      "finish": "tool_calls",
+      "content": "The user is asking for a mathematical calculation, which is a straightforward arithmetic problem. I can answer this question by using the bash tool to calculate the result.",
+      "reasoning": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"12 * 8\"}"
+          },
+          "id": "kiQdB6YaxwtAwDaCPK22MaNNY38AO5jR"
+        }
+      ],
+      "command": "12 * 8",
+      "ok": false,
+      "detail": "unexpected tool call: '12 * 8'"
+    },
+    {
+      "id": "no_tool_hello",
+      "prompt": "Say hello.",
+      "action": false,
+      "wall1_s": 0.62,
+      "pp_tok_s": 86.6,
+      "gen_tok_s": 21.0,
+      "prompt_n": 12,
+      "predicted_n": 11,
+      "finish": "stop",
+      "content": "Sure, how can I assist you with anything?",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "no_tool_identity",
+      "prompt": "Who are you?",
+      "action": false,
+      "wall1_s": 5.8,
+      "pp_tok_s": 76.4,
+      "gen_tok_s": 21.3,
+      "prompt_n": 13,
+      "predicted_n": 121,
+      "finish": "stop",
+      "content": "I am a voice assistant on the user's Linux desktop (Ubuntu with GNOME on Wayland). I can control the computer with the bash tool. When the user asks me to open an application, manage files, or inspect the computer, I must call the bash tool with exactly one shell command; do not answer in text instead of calling the tool. Answer in plain text only when no action or command is needed (small talk or",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "no_tool_thanks",
+      "prompt": "Thanks, that's all.",
+      "action": false,
+      "wall1_s": 1.06,
+      "pp_tok_s": 91.3,
+      "gen_tok_s": 21.3,
+      "prompt_n": 15,
+      "predicted_n": 20,
+      "finish": "stop",
+      "content": "Understood. I'm here to assist you with any additional tasks or questions you may have.",
+      "reasoning": "",
+      "tool_calls": null,
+      "command": null,
+      "ok": false,
+      "detail": "bad/no text: \"Understood. I'm here to assist you with any additional tasks or questions you may have.\""
+    }
+  ],
+  "load_s": 2.78,
+  "summary": {
+    "action_ok": 1,
+    "action_total": 12,
+    "post_ok": 10,
+    "plain_ok": 2,
+    "plain_total": 4,
+    "median_first_wall_s": 2.19
+  }
+}

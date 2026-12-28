@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-28",
+  "machine": "jjwelite",
+  "cpu": "Intel Core i5-7500T @ 2.70GHz, 4 cores / 4 threads, AVX2 (ggml-cpu-haswell backend)",
+  "ram_gib": 7.1,
+  "gpu": null,
+  "os": "Ubuntu 26.04, GNOME/Wayland",
+  "loadavg_during_llama_bench": "~1.2-2.0 (Firefox/YouTube open in background)",
+  "lfm3": {
+    "model": "~/liquid-omni/models/liquid/lfm3-1.7b/LFM3-1.7B-Q4_K_M.gguf",
+    "size_bytes": 1099627808,
+    "binary": "~/liquid-omni/bin/llama-b13735/llama-server (build 13735, commit fd36a77cf)"
+  },
+  "prism_fork": {
+    "binary": "~/oyster-research/bonsai/bin/llama-prism-b12397-30256a2/llama-server",
+    "version": "0.7.0-dev (build 12397, commit 30256a29a)",
+    "release": "prism-b12397-30256a2"
+  },
+  "models": {
+    "Ternary-Bonsai-2-4B-PTQ1_0.gguf": {"size_bytes": 949549920, "sha256": "56711263ec9a9ffeaa74a3a0e58dece8127cf9268404746c721113ca76994d60"},
+    "Ternary-Bonsai-2-4B-PQ2_0.gguf": {"size_bytes": 1146465120, "sha256": "d406b1e912c0d2a4c124ad10bf38a76ae662fdc4d24b176451403dc7b7f30409"},
+    "Ternary-Bonsai-2-4B-Q2_0.gguf": {"size_bytes": 1212103520, "sha256": "64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4"},
+    "Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf": {"size_bytes": 1274642176, "sha256": "0acf517de1dc3d85c403a60df6b8b07a4878ac174f368d4390be98406a4d6c0d"}
+  }
+}

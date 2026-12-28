@@ -1,0 +1,26 @@
+{
+  "name": "oystercatcher",
+  "version": "0.1.0",
+  "description": "Oystercatcher — voice assistant: Cohere Transcribe 2 Nano ASR + LFM3-1.7B (llama.cpp / transcribe.cpp), tray bird + hotkeys",
+  "type": "module",
+  "desktopName": "org.oystercatcher.Oystercatcher.desktop",
+  "main": "src/main/app.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "simulate": "electron . --no-sandbox --simulate",
+    "frames": "node scripts/make_bird_frames.js",
+    "smoke": "node scripts/smoke.mjs",
+    "probe": "node scripts/probe_speed.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "transcribe-cpp": "^0.6.0"
+  }
+}

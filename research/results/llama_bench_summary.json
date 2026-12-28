@@ -1,0 +1,90 @@
+[
+  {
+    "label": "lfm3_b13735_fa_auto",
+    "pp512": 74.29,
+    "pp512_std": 1.76,
+    "model_size_gib": 1.016,
+    "n_params_b": 1.73,
+    "build": "fd36a77c",
+    "model_type": "lfm3 1.7B Q4_K - Medium",
+    "tg128": 11.19,
+    "tg128_std": 0.79
+  },
+  {
+    "label": "lfm3_b13735_fa_on",
+    "pp512": 83.67,
+    "pp512_std": 4.5,
+    "model_size_gib": 1.016,
+    "n_params_b": 1.73,
+    "build": "fd36a77c",
+    "model_type": "lfm3 1.7B Q4_K - Medium",
+    "tg128": 13.69,
+    "tg128_std": 0.05
+  },
+  {
+    "label": "bonsai_ptq1_prism_fa_on",
+    "pp512": 9.65,
+    "pp512_std": 0.03,
+    "model_size_gib": 0.874,
+    "n_params_b": 4.21,
+    "build": "30256a29",
+    "model_type": "qwen35 4B PTQ1_0 - 1.75 bpw ternary (group 128)",
+    "tg128": 6.62,
+    "tg128_std": 0.11
+  },
+  {
+    "label": "bonsai_pq2_prism_fa_on",
+    "pp512": 9.39,
+    "pp512_std": 0.08,
+    "model_size_gib": 1.057,
+    "n_params_b": 4.21,
+    "build": "30256a29",
+    "model_type": "qwen35 4B PQ2_0 - 2.13 bpw (group 128)",
+    "tg128": 8.49,
+    "tg128_std": 0.01
+  },
+  {
+    "label": "bonsai_q2_prism_fa_on",
+    "pp512": 11.73,
+    "pp512_std": 0.02,
+    "model_size_gib": 1.119,
+    "n_params_b": 4.21,
+    "build": "30256a29",
+    "model_type": "qwen35 4B Q2_0",
+    "tg128": 7.86,
+    "tg128_std": 0.08
+  },
+  {
+    "label": "bonsai_q2_b13735_fa_on",
+    "pp512": 12.04,
+    "pp512_std": 0.21,
+    "model_size_gib": 1.119,
+    "n_params_b": 4.21,
+    "build": "fd36a77c",
+    "model_type": "qwen35 4B Q2_0",
+    "tg128": 8.12,
+    "tg128_std": 0.28
+  },
+  {
+    "label": "qwen35_2b_b13735_fa_auto",
+    "pp512": 72.31,
+    "pp512_std": 5.01,
+    "model_size_gib": 1.228,
+    "n_params_b": 1.94,
+    "build": "fd36a77c",
+    "model_type": "qwen35 2B Q4_K - Medium",
+    "tg128": 11.09,
+    "tg128_std": 0.48
+  },
+  {
+    "label": "qwen35_2b_prism_fa_on",
+    "pp512": 66.33,
+    "pp512_std": 3.87,
+    "model_size_gib": 1.228,
+    "n_params_b": 1.94,
+    "build": "30256a29",
+    "model_type": "qwen35 2B Q4_K - Medium",
+    "tg128": 10.81,
+    "tg128_std": 0.52
+  }
+]

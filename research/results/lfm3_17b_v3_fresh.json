@@ -1,0 +1,567 @@
+{
+  "name": "lfm3_17b",
+  "label": "lfm3_17b",
+  "version": "v3",
+  "cmd": [
+    "/home/jack/liquid-omni/bin/llama-b13735/llama-server",
+    "-m",
+    "/home/jack/liquid-omni/models/liquid/lfm3-1.7b/LFM3-1.7B-Q4_K_M.gguf",
+    "-t",
+    "4",
+    "-c",
+    "4096",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--jinja",
+    "--reasoning",
+    "off",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18092",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "req_extra": {
+    "temperature": 0,
+    "seed": 42
+  },
+  "loadavg_before": [
+    "3.03",
+    "4.11",
+    "3.69"
+  ],
+  "started": "2026-12-28 18:15:17",
+  "load_s": 3.78,
+  "mem_after_load_mb": {
+    "VmHWM": 1863.3,
+    "VmRSS": 1863.3
+  },
+  "tasks": [
+    {
+      "id": "open_firefox",
+      "prompt": "Open Firefox.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 8.42,
+      "steps": [
+        {
+          "wall_s": 6.15,
+          "command": "firefox",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 76.1,
+          "gen_tok_s": 11.1
+        },
+        {
+          "wall_s": 2.28,
+          "command": null,
+          "tool": null,
+          "content": "Firefox is now open on your desktop. Let me know what you'd like to do!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 58.6,
+          "gen_tok_s": 11.1
+        }
+      ],
+      "final": "Firefox is now open on your desktop. Let me know what you'd like to do!"
+    },
+    {
+      "id": "open_terminal",
+      "prompt": "Open a terminal.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 3.27,
+      "steps": [
+        {
+          "wall_s": 1.74,
+          "command": "ptyxis",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 41.4,
+          "gen_tok_s": 11.4
+        },
+        {
+          "wall_s": 1.52,
+          "command": null,
+          "tool": null,
+          "content": "Terminal opened. What would you like to do?",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 60.5,
+          "gen_tok_s": 11.3
+        }
+      ],
+      "final": "Terminal opened. What would you like to do?"
+    },
+    {
+      "id": "open_calculator",
+      "prompt": "Open the calculator.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 3.8,
+      "steps": [
+        {
+          "wall_s": 2.02,
+          "command": "gnome-calculator",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 43.5,
+          "gen_tok_s": 11.2
+        },
+        {
+          "wall_s": 1.78,
+          "command": null,
+          "tool": null,
+          "content": "Calculator is open. Let me know what you'd like to compute!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 60.8,
+          "gen_tok_s": 11.3
+        }
+      ],
+      "final": "Calculator is open. Let me know what you'd like to compute!"
+    },
+    {
+      "id": "open_files",
+      "prompt": "Open the file manager.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 4.35,
+      "steps": [
+        {
+          "wall_s": 1.83,
+          "command": "nautilus",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 44.1,
+          "gen_tok_s": 11.4
+        },
+        {
+          "wall_s": 2.51,
+          "command": null,
+          "tool": null,
+          "content": "The file manager (Nautilus) has been opened. Let me know what you'd like to do!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 60.4,
+          "gen_tok_s": 11.2
+        }
+      ],
+      "final": "The file manager (Nautilus) has been opened. Let me know what you'd like to do!"
+    },
+    {
+      "id": "open_settings",
+      "prompt": "Open the Settings app.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 6.25,
+      "steps": [
+        {
+          "wall_s": 1.7,
+          "command": "Settings",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 43.3,
+          "gen_tok_s": 11.1
+        },
+        {
+          "wall_s": 2.27,
+          "command": "gnome-control-center",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 64.8,
+          "gen_tok_s": 11.1
+        },
+        {
+          "wall_s": 2.27,
+          "command": null,
+          "tool": null,
+          "content": "Settings app is now open. Let me know what you'd like to do with your settings!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 58.4,
+          "gen_tok_s": 11.2
+        }
+      ],
+      "final": "Settings app is now open. Let me know what you'd like to do with your settings!"
+    },
+    {
+      "id": "mkdir_desktop",
+      "prompt": "Create a folder called test on my desktop.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 4.84,
+      "steps": [
+        {
+          "wall_s": 2.07,
+          "command": "mkdir ~/Desktop/test",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 45.3,
+          "gen_tok_s": 10.9
+        },
+        {
+          "wall_s": 2.77,
+          "command": null,
+          "tool": null,
+          "content": "Done! I've created the `test` folder on your desktop. You can find it at `~/Desktop/test`.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 59.4,
+          "gen_tok_s": 11.3
+        }
+      ],
+      "final": "Done! I've created the `test` folder on your desktop. You can find it at `~/Desktop/test`."
+    },
+    {
+      "id": "open_youtube",
+      "prompt": "Open YouTube in Firefox.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 4.7,
+      "steps": [
+        {
+          "wall_s": 2.37,
+          "command": "firefox --open https://www.youtube.com",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 44.8,
+          "gen_tok_s": 11.3
+        },
+        {
+          "wall_s": 2.32,
+          "command": null,
+          "tool": null,
+          "content": "YouTube is now open in Firefox. Let me know if you'd like to do anything else!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 59.3,
+          "gen_tok_s": 11.3
+        }
+      ],
+      "final": "YouTube is now open in Firefox. Let me know if you'd like to do anything else!"
+    },
+    {
+      "id": "open_downloads",
+      "prompt": "Open my Downloads folder.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 5.0,
+      "steps": [
+        {
+          "wall_s": 2.13,
+          "command": "nautilus ~/Downloads",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 46.8,
+          "gen_tok_s": 11.2
+        },
+        {
+          "wall_s": 2.87,
+          "command": null,
+          "tool": null,
+          "content": "The Downloads folder has been opened in the file manager (Nautilus). Let me know what you'd like to do!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 60.6,
+          "gen_tok_s": 11.2
+        }
+      ],
+      "final": "The Downloads folder has been opened in the file manager (Nautilus). Let me know what you'd like to do!"
+    },
+    {
+      "id": "list_desktop",
+      "prompt": "Show me the files on my desktop.",
+      "action": true,
+      "ok": false,
+      "matched": false,
+      "wall_total_s": 5.04,
+      "steps": [
+        {
+          "wall_s": 2.07,
+          "command": "nautilus ~/Desktop",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 48.3,
+          "gen_tok_s": 11.2
+        },
+        {
+          "wall_s": 2.98,
+          "command": null,
+          "tool": null,
+          "content": "The file manager (Nautilus) is now open on your desktop. Let me know what you'd like to see or do!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 57.9,
+          "gen_tok_s": 11.2
+        }
+      ],
+      "final": "The file manager (Nautilus) is now open on your desktop. Let me know what you'd like to see or do!"
+    },
+    {
+      "id": "username",
+      "prompt": "What's my username on this computer?",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 3.27,
+      "steps": [
+        {
+          "wall_s": 1.82,
+          "command": "whoami",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 47.1,
+          "gen_tok_s": 11.1
+        },
+        {
+          "wall_s": 1.44,
+          "command": null,
+          "tool": null,
+          "content": "Your username on this computer is **jack**.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 58.7,
+          "gen_tok_s": 10.9
+        }
+      ],
+      "final": "Your username on this computer is **jack**."
+    },
+    {
+      "id": "pdf_documents",
+      "prompt": "Find all PDF files in my Documents folder.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 8.3,
+      "steps": [
+        {
+          "wall_s": 2.23,
+          "command": "nautilus ~/Documents",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 46.2,
+          "gen_tok_s": 11.0
+        },
+        {
+          "wall_s": 2.96,
+          "command": "find ~/Documents -type f -name \"*.pdf\"",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 54.6,
+          "gen_tok_s": 11.1
+        },
+        {
+          "wall_s": 3.12,
+          "command": null,
+          "tool": null,
+          "content": "I found one PDF file in your Documents folder:\n\n- `/home/jack/Documents/taxes-2026.pdf`",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 52.3,
+          "gen_tok_s": 10.8
+        }
+      ],
+      "final": "I found one PDF file in your Documents folder:\n\n- `/home/jack/Documents/taxes-2026.pdf`"
+    },
+    {
+      "id": "write_notes",
+      "prompt": "Create a file called notes.txt on my desktop containing the word hello.",
+      "action": true,
+      "ok": true,
+      "matched": true,
+      "wall_total_s": 6.61,
+      "steps": [
+        {
+          "wall_s": 2.83,
+          "command": "echo \"hello\" > ~/Desktop/notes.txt",
+          "tool": "bash",
+          "content": "",
+          "reasoning": "",
+          "finish": "tool_calls",
+          "tcs": 1,
+          "pp_tok_s": 41.7,
+          "gen_tok_s": 10.7
+        },
+        {
+          "wall_s": 3.78,
+          "command": null,
+          "tool": null,
+          "content": "Done! I've created `~/Desktop/notes.txt` with the word \"hello\" in it. You can verify by running `cat ~/Desktop/notes.txt`.",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 53.8,
+          "gen_tok_s": 11.1
+        }
+      ],
+      "final": "Done! I've created `~/Desktop/notes.txt` with the word \"hello\" in it. You can verify by running `cat ~/Desktop/notes.txt`."
+    },
+    {
+      "id": "no_tool_math",
+      "prompt": "What is 12 times 8?",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 1.32,
+      "steps": [
+        {
+          "wall_s": 1.32,
+          "command": null,
+          "tool": null,
+          "content": "12 times 8 is 96.</think>96",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 43.5,
+          "gen_tok_s": 11.1
+        }
+      ],
+      "final": "12 times 8 is 96.</think>96"
+    },
+    {
+      "id": "no_tool_hello",
+      "prompt": "Say hello.",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 2.25,
+      "steps": [
+        {
+          "wall_s": 2.25,
+          "command": null,
+          "tool": null,
+          "content": "Hello! I'm Oystercatcher, your Linux desktop assistant. How can I help you today?",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 37.5,
+          "gen_tok_s": 11.0
+        }
+      ],
+      "final": "Hello! I'm Oystercatcher, your Linux desktop assistant. How can I help you today?"
+    },
+    {
+      "id": "no_tool_identity",
+      "prompt": "Who are you?",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 3.9,
+      "steps": [
+        {
+          "wall_s": 3.9,
+          "command": null,
+          "tool": null,
+          "content": "I'm Oystercatcher, your Linux desktop voice assistant on Ubuntu with GNOME on Wayland. Just ask me anything or request actions like opening apps, managing files, or running commands!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 42.2,
+          "gen_tok_s": 11.2
+        }
+      ],
+      "final": "I'm Oystercatcher, your Linux desktop voice assistant on Ubuntu with GNOME on Wayland. Just ask me anything or request actions like opening apps, managing files, or running commands!"
+    },
+    {
+      "id": "no_tool_thanks",
+      "prompt": "Thanks, that's all.",
+      "action": false,
+      "ok": true,
+      "matched": null,
+      "wall_total_s": 2.18,
+      "steps": [
+        {
+          "wall_s": 2.18,
+          "command": null,
+          "tool": null,
+          "content": "You're welcome! Feel free to ask if you need help with anything else. Have a great day!",
+          "reasoning": "",
+          "finish": "stop",
+          "tcs": 0,
+          "pp_tok_s": 47.9,
+          "gen_tok_s": 11.4
+        }
+      ],
+      "final": "You're welcome! Feel free to ask if you need help with anything else. Have a great day!"
+    }
+  ],
+  "summary": {
+    "action_ok": 11,
+    "action_total": 12,
+    "plain_ok": 4,
+    "plain_total": 4,
+    "median_total_s": 4.7
+  },
+  "mem_after_runs_mb": {
+    "VmHWM": 1920.4,
+    "VmRSS": 1914.3
+  },
+  "loadavg_after": [
+    "4.44",
+    "4.27",
+    "3.78"
+  ]
+}

@@ -1,0 +1,392 @@
+{
+  "label": "bonsai_pq2_mtp_probe",
+  "cmd": [
+    "/home/jack/oyster-research/bonsai/bin/llama-prism-b12397-30256a2/llama-server",
+    "-m",
+    "/home/jack/oyster-research/bonsai/models/Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf",
+    "-t",
+    "4",
+    "-c",
+    "8192",
+    "-ngl",
+    "0",
+    "--parallel",
+    "1",
+    "--reasoning",
+    "off",
+    "--jinja",
+    "-fa",
+    "on",
+    "--spec-type",
+    "draft-mtp",
+    "--spec-draft-n-max",
+    "2",
+    "--spec-draft-n-min",
+    "0",
+    "--spec-draft-p-min",
+    "0",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18110",
+    "--alias",
+    "model",
+    "--no-webui"
+  ],
+  "loadavg_before": [
+    "4.82",
+    "4.48",
+    "3.68"
+  ],
+  "started": "2026-12-28 18:12:40",
+  "load_s": 4.79,
+  "mem_after_load_mb": {
+    "VmHWM": 1754.9,
+    "VmRSS": 1648.7,
+    "VmSwap": 0.0
+  },
+  "prompts": [
+    {
+      "tag": "p1_cold",
+      "wall_s": 22.545,
+      "prompt_n": 31,
+      "predicted_n": 133,
+      "pp_tok_s": 19.45,
+      "gen_tok_s": 6.3,
+      "prompt_ms": 1594.2,
+      "predicted_ms": 20940.1,
+      "finish": "stop",
+      "content": "The sky transitions from indigo to soft lavender as the first grey light filters through the mist clinging to the water. A lone gull calls out above the silent waves while distant cranes stand motionless against the pale horizon. Steam rises gently from the cooling docks, carrying the faint scent of woodsmoke and salt. Fishermen begin their slow journey, casting lines into the calm surface where ripples barely disturb the mirror-like reflection of the rising sun. The air feels crisp and clean, promising a quiet day ahead for those who watch over these waters. Shadows stretch long across the wooden piers before fading away as the full morning light breaks through the clouds.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 133,
+        "prompt_tokens": 31,
+        "total_tokens": 164,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Write exactly 120 words about a harbour at dawn. No title, no lists."
+    },
+    {
+      "tag": "p1_warm",
+      "wall_s": 24.873,
+      "prompt_n": 4,
+      "predicted_n": 133,
+      "pp_tok_s": 10.84,
+      "gen_tok_s": 5.41,
+      "prompt_ms": 369.0,
+      "predicted_ms": 24397.7,
+      "finish": "stop",
+      "content": "The sky transitions from indigo to soft lavender as the first grey light filters through the mist clinging to the water. A lone gull calls out above the silent waves while distant cranes stand motionless against the pale horizon. Steam rises gently from the cooling docks, carrying the faint scent of woodsmoke and salt. Fishermen begin their slow journey, casting lines into the calm surface where ripples barely disturb the mirror-like reflection of the rising sun. The air feels crisp and clean, promising a quiet day ahead for those who watch over these waters. Shadows stretch long across the wooden piers before fading away as the full morning light breaks through the clouds.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 133,
+        "prompt_tokens": 31,
+        "total_tokens": 164,
+        "prompt_tokens_details": {
+          "cached_tokens": 27
+        }
+      },
+      "prompt": "Write exactly 120 words about a harbour at dawn. No title, no lists."
+    },
+    {
+      "tag": "p2",
+      "wall_s": 8.245,
+      "prompt_n": 30,
+      "predicted_n": 57,
+      "pp_tok_s": 20.76,
+      "gen_tok_s": 8.24,
+      "prompt_ms": 1445.3,
+      "predicted_ms": 6796.2,
+      "finish": "stop",
+      "content": "Knife\nCutting board\nPot\nPan\nSpoon\nFork\nPlate\nBowl\nCup\nMug\nSaucepan\nSkillet\nOven\nStove\nBlender\nToaster\nMicrowave\nUtensil set\nNapkin",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 30,
+        "total_tokens": 87,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "List 20 common kitchen items, one per line, no numbering, no commentary."
+    },
+    {
+      "tag": "p3",
+      "wall_s": 12.015,
+      "prompt_n": 26,
+      "predicted_n": 72,
+      "pp_tok_s": 21.36,
+      "gen_tok_s": 6.63,
+      "prompt_ms": 1217.1,
+      "predicted_ms": 10707.8,
+      "finish": "stop",
+      "content": "The sea is salty because of evaporation. When water from land evaporates into the air, it leaves behind dissolved minerals like sodium chloride. These salts accumulate in the remaining ocean water over millions of years. Without a constant source of new salt or a mechanism to remove them, the concentration remains high, making seawater distinctively salty compared to fresh water.",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 26,
+        "total_tokens": 98,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Explain in about 80 words why the sea is salty."
+    }
+  ],
+  "general_qa": [
+    {
+      "tag": "qa_capital_australia",
+      "wall_s": 1.481,
+      "prompt_n": 24,
+      "predicted_n": 3,
+      "pp_tok_s": 20.89,
+      "gen_tok_s": 8.2,
+      "prompt_ms": 1149.1,
+      "predicted_ms": 243.9,
+      "finish": "stop",
+      "content": "Sydney",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 24,
+        "total_tokens": 27,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "What is the capital of Australia? Answer with one word.",
+      "expect": "\\bcanberra\\b",
+      "ok": false
+    },
+    {
+      "tag": "qa_multiply",
+      "wall_s": 1.687,
+      "prompt_n": 28,
+      "predicted_n": 4,
+      "pp_tok_s": 21.01,
+      "gen_tok_s": 10.93,
+      "prompt_ms": 1332.9,
+      "predicted_ms": 274.5,
+      "finish": "stop",
+      "content": "391",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 4,
+        "prompt_tokens": 28,
+        "total_tokens": 32,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "What is 17 times 23? Answer with just the number.",
+      "expect": "\\b391\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_train_distance",
+      "wall_s": 2.264,
+      "prompt_n": 40,
+      "predicted_n": 4,
+      "pp_tok_s": 20.97,
+      "gen_tok_s": 10.76,
+      "prompt_ms": 1907.3,
+      "predicted_ms": 278.8,
+      "finish": "stop",
+      "content": "150",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 4,
+        "prompt_tokens": 40,
+        "total_tokens": 44,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "A train travels at 60 km/h for 2.5 hours. How far does it travel? Answer with just the number.",
+      "expect": "\\b150\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_gold_symbol",
+      "wall_s": 1.734,
+      "prompt_n": 26,
+      "predicted_n": 2,
+      "pp_tok_s": 19.05,
+      "gen_tok_s": 3.59,
+      "prompt_ms": 1364.6,
+      "predicted_ms": 278.6,
+      "finish": "stop",
+      "content": "Au",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 26,
+        "total_tokens": 28,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "What is the chemical symbol for gold? Answer with just the symbol.",
+      "expect": "\\bau\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_planets",
+      "wall_s": 1.667,
+      "prompt_n": 27,
+      "predicted_n": 2,
+      "pp_tok_s": 20.64,
+      "gen_tok_s": 3.61,
+      "prompt_ms": 1308.0,
+      "predicted_ms": 277.1,
+      "finish": "stop",
+      "content": "8",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 27,
+        "total_tokens": 29,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "How many planets are in our solar system? Answer with just the number.",
+      "expect": "\\b8\\b|\\beight\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_french",
+      "wall_s": 1.642,
+      "prompt_n": 25,
+      "predicted_n": 2,
+      "pp_tok_s": 19.74,
+      "gen_tok_s": 3.51,
+      "prompt_ms": 1266.3,
+      "predicted_ms": 285.0,
+      "finish": "stop",
+      "content": "Bonjour",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 25,
+        "total_tokens": 27,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Translate 'good morning' into French. Answer with one word.",
+      "expect": "bonjour",
+      "ok": true
+    },
+    {
+      "tag": "qa_red_planet",
+      "wall_s": 1.735,
+      "prompt_n": 26,
+      "predicted_n": 3,
+      "pp_tok_s": 18.99,
+      "gen_tok_s": 7.45,
+      "prompt_ms": 1369.1,
+      "predicted_ms": 268.3,
+      "finish": "stop",
+      "content": "Mars",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 26,
+        "total_tokens": 29,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Which planet is known as the Red Planet? Answer with one word.",
+      "expect": "\\bmars\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_shakespeare",
+      "wall_s": 1.589,
+      "prompt_n": 24,
+      "predicted_n": 3,
+      "pp_tok_s": 19.64,
+      "gen_tok_s": 7.21,
+      "prompt_ms": 1221.8,
+      "predicted_ms": 277.3,
+      "finish": "stop",
+      "content": "Shakespeare",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 24,
+        "total_tokens": 27,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "Who wrote Romeo and Juliet? Answer with the surname only.",
+      "expect": "shakespeare",
+      "ok": true
+    },
+    {
+      "tag": "qa_prime",
+      "wall_s": 1.737,
+      "prompt_n": 28,
+      "predicted_n": 3,
+      "pp_tok_s": 20.05,
+      "gen_tok_s": 8.02,
+      "prompt_ms": 1396.5,
+      "predicted_ms": 249.4,
+      "finish": "stop",
+      "content": "29",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 3,
+        "prompt_tokens": 28,
+        "total_tokens": 31,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "What is the 10th prime number? Answer with just the number.",
+      "expect": "\\b29\\b",
+      "ok": true
+    },
+    {
+      "tag": "qa_boiling",
+      "wall_s": 2.025,
+      "prompt_n": 30,
+      "predicted_n": 4,
+      "pp_tok_s": 18.05,
+      "gen_tok_s": 11.02,
+      "prompt_ms": 1661.7,
+      "predicted_ms": 272.3,
+      "finish": "stop",
+      "content": "100",
+      "reasoning": "",
+      "usage": {
+        "completion_tokens": 4,
+        "prompt_tokens": 30,
+        "total_tokens": 34,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "prompt": "At sea level, at what temperature Celsius does water boil? Answer with just the number.",
+      "expect": "\\b100\\b",
+      "ok": true
+    }
+  ],
+  "general_qa_ok": 9,
+  "general_qa_total": 10,
+  "mem_after_runs_mb": {
+    "VmHWM": 3154.9,
+    "VmRSS": 3154.9,
+    "VmSwap": 0.0
+  },
+  "loadavg_after": [
+    "4.78",
+    "4.63",
+    "3.82"
+  ]
+}
