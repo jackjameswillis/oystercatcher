@@ -20,6 +20,29 @@ implemented but not yet tested on real machines / packaged (M3).
 **Research behind the model choices:** [`PIPELINE_RESEARCH.md`](PIPELINE_RESEARCH.md)
 (measured ASR / text-generation options, bash-agent bench, recommendation).
 
+## Setup
+
+```bash
+npm install
+npm run setup      # downloads llama-server b13735 + both models into vendor/ (~1.4 GB)
+npm start          # tray app (electron . --no-sandbox)
+```
+
+`npm run setup` is idempotent — anything already in `vendor/` is SHA-256 verified and
+skipped, and partial downloads are retried/cleaned up. It installs:
+
+- **llama.cpp b13735** `llama-server` + shared libraries for the current platform
+  (Linux x64/arm64, macOS arm64, Windows x64/arm64) → `vendor/bin/`
+- **Cohere Transcribe 2 Nano Q4_K_M** (335 MB, Apache-2.0) →
+  `vendor/models/cohere-transcribe-2.0-nano-Q4_K_M.gguf`
+- **LFM3-1.7B Q4_K_M** (1.10 GB, LFM Open Licence v1.0) →
+  `vendor/models/LFM3-1.7B-Q4_K_M.gguf`
+
+Licence files are written beside the models. Flags: `--vendor-dir <dir>` (or
+`OYSTER_VENDOR_DIR`), `--force` (re-download everything), `--skip-llama`, `--skip-models`.
+There is no official macOS x64 llama.cpp release binary: on Intel Macs put a
+`llama-server` build in `vendor/bin/` and run `npm run setup -- --skip-llama`.
+
 ## Run
 
 ```bash
@@ -32,15 +55,31 @@ npm start          # tray app (electron . --no-sandbox)
 | `Ctrl+Alt+B` | Cancel current recording if recording; otherwise reset the session (bird flaps) |
 | `Ctrl+Alt+C` | Tap to start/stop recording → transcribe to clipboard (no LLM/session) |
 
-There is no recording time limit. Hotkeys are configurable in
-`~/.config/oystercatcher/settings.json`
-(`{"hotkeys": {"toggle": "Ctrl+Alt+A", ...}}`). **Super-based chords are not
+There is no recording time limit. **Click the bird in the tray / menu bar** to open the
+hotkeys panel: click a shortcut, press the new combination (for example `Cmd+Shift+Space`
+or `F8`), then Save. Changes re-register immediately (conflicts are reported inline and
+the previous bindings are restored) and persist to
+`~/.config/oystercatcher/settings.json` (`{"hotkeys": {"toggle": "...", ...}}`; an empty
+string disables a shortcut; Defaults resets to the platform defaults). Esc cancels
+recording, Delete clears a shortcut. On macOS left-click opens the panel and right-click
+shows the tray menu; on Linux/Windows the tray menu's **Hotkeys…** item opens it too
+(Linux AppIndicator trays only open the menu on click). **Super-based chords are not
 usable on GNOME Wayland** — the shell intercepts Super keys before the app's
 global shortcut sees them (verified 2026-12-28: plain `Super+A` and
 `Super+Shift+A` both trigger shell behavior instead). `Ctrl+Alt+*` grabs
 reliably; on Windows the same defaults apply, macOS defaults to
 `Cmd+Option+A/B/C`.
 `Win+A`, `Cmd+A`, and any `Super/Win+*` chord are system-reserved or taken.
+
+**Hyprland:** on Wayland, Electron registers shortcuts through the GlobalShortcuts
+portal, but `xdg-desktop-portal-hyprland` only publishes them to Hyprland
+(`hyprctl globalshortcuts`) and does not bind keys itself. Oystercatcher detects Hyprland
+(`HYPRLAND_INSTANCE_SIGNATURE` + `hyprctl` on PATH) and bridges each shortcut to a
+runtime Hyprland bind (`hl.bind(... hl.dsp.global(...))`): binds are replaced when
+shortcuts change, removed on quit, and re-applied after a Hyprland config reload. A
+shortcut already used by another Hyprland keybind is reported as a conflict in the
+hotkey panel (the existing bind is left alone). No manual `bind = ..., global, ...`
+lines are needed.
 
 The ASR model loads in <0.5 s; the text model server starts automatically (port 8082,
 or the next free port if busy). First cold start takes ~4–10 s on a loaded box; the
@@ -50,7 +89,8 @@ bird's tooltip and a toast tell you when it's ready.
 
 ```bash
 npm run simulate -- [path/to.wav]   # full turn from a file (no mic): ASR + text reply + toast
-npx electron . --no-sandbox --transcribe-test [path/to.wav]  # Ctrl+Alt+C path (clipboard)
+npx electron . --no-sandbox --settings   # open the hotkey settings panel at startup
+npx electron . --no-sandbox --transcribe-test [path/to/wav]  # Ctrl+Alt+C path (clipboard)
 npx electron . --no-sandbox --record-test 5   # capture 5 s from mic → /tmp/opencode/oystercatcher-mic-test.wav
 npm run frames                      # regenerate tray bird PNGs (assets/bird/)
 npm run smoke                       # CLI pipeline test: ASR, text reply, SIGKILL restart
@@ -61,8 +101,8 @@ npm test                            # cross-platform unit tests (no models/displ
 `npm test` runs on Linux, Windows and macOS via `.github/workflows/ci.yml` (Node 22
 matrix). It covers config paths/vendor resolution, installed-app scanners for all three
 OSes, shell execution/timeout/abort, GUI-launch classification, session pruning, prompt
-building, audit rotation, WAV decoding + native transcribe-cpp module load, and syntax
-checks.
+building, audit rotation, WAV decoding + native transcribe-cpp module load, setup
+asset selection/download checksum verification, and syntax checks.
 
 ## Where things live
 
@@ -74,22 +114,26 @@ src/main/
   prompt.js     byte-stable system prompt builder (platform-aware, installed-apps hint)
   installedapps.js  installed desktop app hint (.desktop / .app / Start Menu scan)
   clipboard.js  reliable clipboard write (wl-copy on Wayland, Electron clipboard elsewhere)
+  settings.js   hotkey settings panel window (tray click / Hotkeys…) + IPC
+  hotkeys.js    globalShortcut registration/re-registration (returns conflicts)
   transcriber.js Cohere Transcribe 2 Nano via transcribe-cpp (resident session)
   server.js     llama-server supervisor (LFM3-1.7B, health, restart) + chat API helper
   sessions.js   in-memory conversation history (pruning; Ctrl+Alt+B resets)
-  tray.js       bird tray icon (thinking beak anim, new-session wing flap)
-  hotkeys.js    globalShortcut registration (toggle, new session, transcribe)
+  tray.js       bird tray icon (thinking beak anim, wing flap; click → hotkey panel)
   audiohost.js  hidden window manager for mic capture
   toast.js      bottom-right status/reply cards
   config.js     platform-aware defaults, paths, env/settings overrides
 src/renderer/
   audio-host.*  getUserMedia → AudioWorklet → 16 kHz mono PCM16 WAV
   toast.*       status card UI (Electron fallback toast)
+  settings.*    hotkey panel UI (shortcut recorder + Save/Defaults)
 src/helpers/
-  toast-wayland.mjs  gjs/GTK3 override-redirect popup toast for Linux Wayland
-                     (top-center, focusless, click-through, streaming)
+  accelerators.mjs  key event → Electron accelerator, validation (shared/tests)
+  notify.mjs        toast payload → notify-send args (Hyprland native toasts; shared/tests)
+  toast-wayland.mjs gjs/GTK3 override-redirect popup toast for Linux Wayland
+                    (top-center, focusless, click-through, streaming)
 assets/bird/    idle / listening / thinking (+open beak) / new-session frames (64×64 PNG)
-scripts/        make_bird_frames.js, smoke.mjs, probe_speed.mjs
+scripts/        setup.mjs, make_bird_frames.js, smoke.mjs, probe_speed.mjs
 research/       bash-agent / ASR benchmark scripts + raw results
 ```
 
@@ -99,9 +143,10 @@ App logs: stdout of `npm start` (or your terminal); lines show `asr: Xs → "…
 Tool audit log: `~/.local/share/oystercatcher/audit.jsonl` (rotated to `.1` at ~10 MB;
 per-OS app-data dirs on macOS/Windows).
 
-## Model config (dev paths under `~/liquid-omni`, vendor/ first)
+## Model config (`vendor/` from `npm run setup`, dev fallback `~/liquid-omni`)
 
-Config resolves bundled `vendor/` first (`vendor/bin/llama-server`, `vendor/models/`,
+`npm run setup` populates `vendor/` for development; M3 bundles the same layout at build
+time. Config resolves `vendor/` first (`vendor/bin/llama-server`, `vendor/models/`,
 or `--resources/vendor` when packaged), falling back to `~/liquid-omni` in dev.
 Per-OS user dirs: Linux XDG (`~/.config`, `~/.local/share`), macOS
 `~/Library/Application Support/oystercatcher`, Windows `%APPDATA%\oystercatcher`.
@@ -149,15 +194,27 @@ Env overrides: `OYSTER_VENDOR_DIR`, `OYSTER_CONFIG_DIR`, `OYSTER_DATA_DIR`,
   startup. GNOME shows a one-time consent dialog when the app first binds shortcuts; accept
   it. If the dialog is dismissed, `globalShortcut.register()` still returns true but the
   callbacks never fire.
-- **Hotkey not registering** — something else owns it; change `hotkeys.toggle` in
-  settings.json. A toast reports registration failures at startup.
+- **Hotkey not registering** — something else owns it; change it in the hotkey panel
+  (click the bird). A toast reports registration failures at startup. On Hyprland the
+  panel also reports combos already bound by Hyprland; the app's own binds are listed in
+  `hyprctl binds` as `Oystercatcher: Talk` / `New session` / `Transcribe to clipboard`.
+  If `hyprctl` was missing when the app started, restart it after installing Hyprland's
+  tools.
 - **Port 8082 busy** — the supervisor automatically falls back to a free port.
 - **ASR model failed** — check `asrModelPath` (or `OYSTER_ASR_MODEL`); a toast reports the
   missing path at startup. The mic path also rejects non-16 kHz/non-PCM16 WAVs.
 - **Slow responses** — the machine was measured under desktop load (~3–4); a loaded 4-core
   box roughly halves throughput. ASR is ~1–2 s for 15–20 s clips (0.4–0.7 s for 5 s clips);
   cached text turns are ~1–3 s. Check `uptime` and close heavy apps.
-- **Toast on Wayland** — Electron toplevels cannot pick their position under GNOME Wayland
+- **Toast on Hyprland (Omarchy)** — a fullscreen transparent Electron overlay would be
+  blurred by Hyprland/Omarchy window rules (whole desktop goes hazy) and acts like a window
+  that has to be closed, so on Hyprland sessions the app uses **native desktop
+  notifications** via `notify-send` (served by Omarchy's Quickshell notification daemon)
+  instead. Replies/status appear as normal notifications top-right; nothing to focus or
+  close, no haze. Streaming previews are skipped there (one notification per final
+  reply/status, replacing the previous one). `OYSTER_NOTIFY_SEND=/path/to/notify-send`
+  overrides the binary; if no notification daemon is running it falls back to the overlay.
+- **Toast on other Wayland sessions** — Electron toplevels cannot pick their position under GNOME Wayland
   and steal focus when mapped, so the toast runs as a tiny `gjs`/GTK3 override-redirect
   XWayland popup (`src/helpers/toast-wayland.mjs`): top-center, never focuses, click-through.
   Needs `gjs` + GTK3 + XWayland (`DISPLAY`); without them it falls back to a mapped-once

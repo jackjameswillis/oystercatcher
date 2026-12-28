@@ -2,13 +2,16 @@
 // Tray bird + global hotkeys + hidden mic host + llama-server supervisor.
 import { app, session, systemPreferences } from 'electron';
 import path from 'node:path';
-import { loadConfig } from './config.js';
+import { loadConfig, saveSettings, defaultHotkeys } from './config.js';
 
 import { ServerSupervisor } from './server.js';
 import { Agent } from './agent.js';
 import { SessionStore } from './sessions.js';
 import { TrayBird } from './tray.js';
+import { SettingsWindow } from './settings.js';
 import { registerHotkeys, unregisterHotkeys } from './hotkeys.js';
+import { HyprlandHotkeys } from './hyprland.js';
+import { HOTKEY_NAMES, HOTKEY_LABELS } from '../helpers/accelerators.mjs';
 import { Toast } from './toast.js';
 import { AudioHost } from './audiohost.js';
 import { Transcriber } from './transcriber.js';
@@ -35,6 +38,8 @@ let supervisor = null;
 let transcriber = null;
 let agent = null;
 let toast = null;
+let settingsWindow = null;
+let hyprland = null;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -99,6 +104,7 @@ async function main() {
   agent = new Agent({ supervisor, sessions, audioHost, transcriber, toast, cfg });
 
   const tray = new TrayBird({
+    onSettings: () => settingsWindow?.toggle(tray.getBounds()),
     onNewSession: () => agent.newSession(),
     onSimulate: () => agent.simulateTurn(DEFAULT_SIM_WAV),
     onQuit: () => app.quit(),
@@ -106,13 +112,76 @@ async function main() {
   agent.on('state', (s) => tray.setState(s));
   agent.on('new-session', () => tray.flap());
 
-  registerHotkeys({
-    hotkeys: cfg.hotkeys,
+  const hotkeyHandlers = {
     onToggle: () => agent.toggle(),
     onNewSession: () => agent.newSession(),
     onTranscribe: () => agent.transcribeToggle(),
-    onError: (msg) => toast.show({ kind: 'error', title: 'Hotkey error', body: msg, ttl: 10000 }),
+  };
+  // On Hyprland the portal only exposes shortcuts; bind the keys in Hyprland
+  // itself (and drop/re-add them on every change) via the Lua API bridge.
+  if (HyprlandHotkeys.isSupported()) {
+    hyprland = new HyprlandHotkeys();
+    console.log('[oystercatcher] Hyprland detected: bridging global shortcuts to keybinds');
+  }
+  const applyHotkeys = async (hotkeys, onError) => {
+    const failures = registerHotkeys({ hotkeys, ...hotkeyHandlers });
+    if (hyprland) {
+      // Only pass shortcuts the portal accepted; the bridge unbinds the previous
+      // set first and reports its own failures (conflicts, unsupported keys).
+      const ok = {};
+      const failed = new Set(failures.map((f) => f.name));
+      for (const name of HOTKEY_NAMES) {
+        if (!failed.has(name)) ok[name] = hotkeys?.[name] ?? '';
+      }
+      failures.push(...await hyprland.sync(ok, { labels: HOTKEY_LABELS }));
+    }
+    if (onError) for (const f of failures) onError(f.message);
+    return failures;
+  };
+  await applyHotkeys(cfg.hotkeys, (msg) =>
+    toast.show({ kind: 'error', title: 'Hotkey error', body: msg, ttl: 10000 }));
+  if (hyprland) {
+    hyprland.watchConfigReload(() => {
+      console.log('[oystercatcher] Hyprland config reloaded: re-applying hotkeys');
+      applyHotkeys(cfg.hotkeys, (msg) => console.warn('[oystercatcher] hotkey re-apply:', msg))
+        .catch((e) => console.warn('[oystercatcher] hotkey re-apply failed:', e.message));
+    });
+  }
+
+  settingsWindow = new SettingsWindow({
+    getHotkeys: () => ({ ...cfg.hotkeys }),
+    getDefaults: () => defaultHotkeys(cfg.platform),
+    onSave: async (hotkeys) => {
+      // Try the new bindings first; roll back to the previous ones on conflict.
+      const failures = await applyHotkeys(hotkeys);
+      if (failures.length) {
+        await applyHotkeys(cfg.hotkeys);
+        return {
+          ok: false,
+          errors: failures.map((f) => ({ name: f.name, message: f.message })),
+        };
+      }
+      try {
+        saveSettings(cfg.settingsPath, { hotkeys });
+      } catch (e) {
+        await applyHotkeys(cfg.hotkeys);
+        return { ok: false, errors: [{ name: '_', message: `Could not write settings: ${e.message}` }] };
+      }
+      cfg.hotkeys = { ...cfg.hotkeys, ...hotkeys };
+      toast.show({
+        kind: 'info',
+        title: 'Hotkeys saved',
+        body: `${cfg.hotkeys.toggle || 'not set'} talk · ${cfg.hotkeys.newSession || 'not set'} new session · ` +
+          `${cfg.hotkeys.transcribe || 'not set'} transcribe`,
+        ttl: 7000,
+      });
+      return { ok: true, hotkeys: { ...cfg.hotkeys } };
+    },
   });
+
+  // Dev mode: `electron . --settings` opens the hotkey panel at startup
+  // (otherwise click the tray bird or use the tray menu's Hotkeys… item).
+  if (process.argv.includes('--settings')) settingsWindow.show(tray.getBounds());
 
   console.log(`[oystercatcher] config: platform=${cfg.platform} audit=${cfg.auditLogPath}`);
   await audioHost.waitForReady(20000);
@@ -174,7 +243,9 @@ app.on('before-quit', (e) => {
   if (quitting) return;
   quitting = true;
   e.preventDefault();
+  try { hyprland?.dispose(); } catch { /* noop */ }
   unregisterHotkeys();
+  try { settingsWindow?.destroy(); } catch { /* noop */ }
   try { toast?.destroy(); } catch { /* noop */ }
   try { transcriber?.stop(); } catch { /* noop */ }
   Promise.resolve(supervisor?.stop()).finally(() => app.exit(0));

@@ -140,6 +140,28 @@ export function defaultConfig(opts = {}) {
   };
 }
 
+// Merge a patch into settings.json (atomic write). `hotkeys` is merged
+// per-key so callers can update or clear one shortcut without dropping the
+// others or any unrelated user settings.
+export function saveSettings(settingsPath, patch) {
+  let existing = {};
+  try {
+    if (fs.existsSync(settingsPath)) {
+      const parsed = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) existing = parsed;
+    }
+  } catch { /* corrupt file: replace it */ }
+  const merged = { ...existing, ...patch };
+  if (patch?.hotkeys && typeof patch.hotkeys === 'object') {
+    merged.hotkeys = { ...(existing.hotkeys || {}), ...patch.hotkeys };
+  }
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  const tmp = `${settingsPath}.tmp`;
+  fs.writeFileSync(tmp, `${JSON.stringify(merged, null, 2)}\n`);
+  fs.renameSync(tmp, settingsPath);
+  return merged;
+}
+
 // Precedence: defaults < env overrides < settings.json < explicit overrides.
 export function loadConfig(overrides = {}) {
   const cfg = defaultConfig();

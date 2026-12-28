@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  getPaths, defaultHotkeys, defaultConfig, resolveVendorRoot,
+  getPaths, defaultHotkeys, defaultConfig, resolveVendorRoot, saveSettings,
 } from '../src/main/config.js';
 
 test('getPaths uses XDG dirs on Linux', () => {
@@ -90,4 +90,42 @@ test('defaultConfig macOS hotkeys and paths', () => {
   const cfg = defaultConfig({ platform: 'darwin', home: '/Users/u', env: {} });
   assert.equal(cfg.hotkeys.toggle, 'Cmd+Option+A');
   assert.ok(cfg.settingsPath.includes('Application Support'));
+});
+
+test('saveSettings merges hotkeys per-key and preserves other settings', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oyster-settings-'));
+  try {
+    const file = path.join(tmp, 'nested', 'settings.json');
+    // creates missing directories
+    saveSettings(file, { hotkeys: { toggle: 'Cmd+Shift+Space' } });
+    let parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(parsed.hotkeys, { toggle: 'Cmd+Shift+Space' });
+
+    // unrelated keys and sibling hotkeys survive a partial update
+    fs.writeFileSync(file, JSON.stringify({
+      hotkeys: { toggle: 'Cmd+Shift+Space', newSession: 'Cmd+Option+B' },
+      drafterEnabled: true,
+      systemPrompt: 'custom',
+    }));
+    saveSettings(file, { hotkeys: { transcribe: 'Cmd+Option+C', newSession: '' } });
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(parsed.drafterEnabled, true);
+    assert.equal(parsed.systemPrompt, 'custom');
+    assert.deepEqual(parsed.hotkeys, {
+      toggle: 'Cmd+Shift+Space', newSession: '', transcribe: 'Cmd+Option+C',
+    });
+    assert.equal(fs.existsSync(`${file}.tmp`), false);
+
+    // corrupt settings.json is replaced rather than crashing
+    fs.writeFileSync(file, '{not json');
+    saveSettings(file, { hotkeys: { toggle: 'Ctrl+Alt+A' } });
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(parsed.hotkeys, { toggle: 'Ctrl+Alt+A' });
+
+    // saved hotkeys load back through defaultConfig
+    const cfg = defaultConfig({ platform: 'linux', home: '/nonexistent-home', env: { OYSTER_CONFIG_DIR: path.dirname(file) } });
+    assert.equal(cfg.hotkeys.toggle, 'Ctrl+Alt+A');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
