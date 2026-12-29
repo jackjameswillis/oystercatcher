@@ -19,6 +19,9 @@ test('acceleratorToHyprBind maps accelerators to Hyprland keys and modmasks', ()
   assert.deepEqual(acceleratorToHyprBind('Ctrl+F12'), { keys: 'CTRL + F12', modmask: 4, key: 'F12' });
   assert.deepEqual(acceleratorToHyprBind('Ctrl+Alt+Enter'), { keys: 'CTRL + ALT + RETURN', modmask: 12, key: 'RETURN' });
   assert.deepEqual(acceleratorToHyprBind('Ctrl+Alt+Esc'), { keys: 'CTRL + ALT + ESCAPE', modmask: 12, key: 'ESCAPE' });
+  assert.deepEqual(acceleratorToHyprBind('F8'), { keys: 'F8', modmask: 0, key: 'F8' });
+  assert.deepEqual(acceleratorToHyprBind('Capslock'), { keys: 'CAPS_LOCK', modmask: 0, key: 'CAPS_LOCK' });
+  assert.deepEqual(acceleratorToHyprBind('Ctrl+nummult'), { keys: 'CTRL + KP_MULTIPLY', modmask: 4, key: 'KP_MULTIPLY' });
 });
 
 test('acceleratorToHyprBind rejects unsupported or modifier-only tokens', () => {
@@ -89,6 +92,18 @@ function fakeHypr({ shortcuts = [], binds = [] } = {}) {
   };
   return { state, run };
 }
+
+test('sync binds a bare function key and disposes cleanly', async () => {
+  const { state, run } = fakeHypr({ shortcuts: [portal('F8')] });
+  const bridge = new HyprlandHotkeys({ appId: APP, run, log: () => {} });
+  const failures = await bridge.sync({ toggle: 'F8' }, { portalTimeoutMs: 0 });
+  assert.deepEqual(failures, []);
+  assert.equal(state.binds.length, 1);
+  assert.equal(state.binds[0].modmask, 0);
+  assert.equal(state.binds[0].key, 'F8');
+  bridge.dispose();
+  assert.equal(state.binds.length, 0);
+});
 
 test('sync binds each accelerator to its portal shortcut and dispose unbinds', async () => {
   const { state, run } = fakeHypr({

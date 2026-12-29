@@ -49,6 +49,9 @@ test('keyEventToAccelerator maps codes, digits, arrows, punctuation', () => {
   assert.equal(keyEventToAccelerator(ev({ ...l, code: 'Slash' })).accelerator, 'Ctrl+/');
   assert.equal(keyEventToAccelerator(ev({ ...l, code: 'Backquote' })).accelerator, 'Ctrl+`');
   assert.equal(keyEventToAccelerator(ev({ ctrlKey: true, code: 'F12' })).accelerator, 'Ctrl+F12');
+  const numpadMultiply = keyEventToAccelerator(ev({ ctrlKey: true, code: 'NumpadMultiply' }));
+  assert.equal(numpadMultiply.accelerator, 'Ctrl+nummult');
+  assert.equal(isValidAccelerator(numpadMultiply.accelerator), true);
 });
 
 test('keyEventToAccelerator handles modifier-only, plain keys, and function keys', () => {

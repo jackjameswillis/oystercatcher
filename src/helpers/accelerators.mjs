@@ -21,7 +21,7 @@ const CODE_KEYS = {
   ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
   Escape: 'Esc', PrintScreen: 'PrintScreen', CapsLock: 'Capslock',
   NumLock: 'Numlock', ScrollLock: 'Scrolllock',
-  NumpadAdd: 'Plus', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/',
+  NumpadAdd: 'Plus', NumpadSubtract: '-', NumpadMultiply: 'nummult', NumpadDivide: '/',
   NumpadDecimal: '.',
 };
 

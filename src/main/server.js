@@ -169,11 +169,18 @@ export class ServerSupervisor extends EventEmitter {
 // ---- API helpers -----------------------------------------------------------
 
 export async function chatCompletion(baseUrl, messages, {
-  maxTokens = 160, temperature = 0, signal, tools, toolChoice, seed,
+  maxTokens = 160, signal, tools, toolChoice, seed,
   model = MODEL_ALIAS, apiKey = '', sessionId,
+  maxTokensField = 'max_tokens', sampling,
 } = {}) {
   const payload = {
-    model, messages, temperature, max_tokens: maxTokens, stream: false,
+    // Local calls keep the old llama.cpp defaults; providers pass their own
+    // sampling object (including {} to omit sampling fields entirely).
+    ...(sampling ?? { temperature: 0 }),
+    model,
+    messages,
+    [maxTokensField]: maxTokens,
+    stream: false,
   };
   if (tools && tools.length) {
     payload.tools = tools;
@@ -199,23 +206,26 @@ export async function chatCompletion(baseUrl, messages, {
 // Streaming variant: parses llama-server SSE, accumulates content + tool_calls,
 // and calls onContent(accumulatedText) as content deltas arrive.
 export async function chatCompletionStream(baseUrl, messages, {
-  maxTokens = 160, temperature = 0, signal, tools, toolChoice, seed, onContent,
+  maxTokens = 160, signal, tools, toolChoice, onContent,
   model = MODEL_ALIAS, apiKey = '', includeUsage = true, sessionId,
+  maxTokensField = 'max_tokens', sampling, seed,
 } = {}) {
   const payload = {
+    // Local calls keep the old llama.cpp defaults; providers pass their own
+    // sampling object (including {} to omit sampling fields entirely).
+    ...(sampling ?? { temperature: 0 }),
     model,
     messages,
-    temperature,
-    max_tokens: maxTokens,
+    [maxTokensField]: maxTokens,
     stream: true,
   };
+  if (seed !== undefined) payload.seed = seed;
   // Some third-party OpenAI-compatible servers reject stream_options.
   if (includeUsage) payload.stream_options = { include_usage: true };
   if (tools && tools.length) {
     payload.tools = tools;
     if (toolChoice) payload.tool_choice = toolChoice;
   }
-  if (seed !== undefined) payload.seed = seed;
   const r = await fetch(chatCompletionsUrl(baseUrl), {
     method: 'POST',
     headers: {

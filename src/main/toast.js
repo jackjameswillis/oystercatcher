@@ -325,7 +325,11 @@ export class Toast {
       }
       child.stdout.on('data', (d) => { out += d.toString(); });
       child.on('error', (e) => done(false, e));
-      child.on('exit', (code) => done(code === 0, new Error(`exit ${code}`)));
+      // 'close' fires after stdout has been drained, unlike 'exit' which can
+      // race with the notification id still buffered on stdout.
+      child.on('close', (code, signal) => {
+        done(code === 0, new Error(signal ? `signal ${signal}` : `exit ${code}`));
+      });
     });
   }
 

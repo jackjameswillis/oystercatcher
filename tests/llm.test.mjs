@@ -4,6 +4,7 @@ import http from 'node:http';
 import {
   normalizeBaseUrl, validateBaseUrl, chatCompletionsUrl, modelsUrl,
   authHeaders, requestHeaders, validateModelSettings, resolveLlm, publicModelSettings,
+  resolveProbeKey, resolveSavedKey,
   listRemoteModels, testRemoteConnection, LOCAL_MODEL_ALIAS, USER_AGENT,
   PROVIDER_PRESETS, findPresetByBaseUrl, isOpencodeEndpoint,
 } from '../src/main/llm.js';
@@ -117,6 +118,22 @@ test('validateModelSettings / resolveLlm handle local and custom providers', () 
   assert.equal(resolved.model, 'gpt-test');
   assert.equal(resolved.apiKey, 'secret');
 
+  const openai = resolveLlm({
+    provider: 'custom', baseUrl: 'https://api.openai.com', model: 'gpt-test',
+  });
+  assert.equal(openai.maxTokensField, 'max_completion_tokens');
+  assert.deepEqual(openai.sampling, {});
+  const ollama = resolveLlm({
+    provider: 'custom', baseUrl: 'http://localhost:11434', model: 'llama',
+  });
+  assert.equal(ollama.maxTokensField, 'max_tokens');
+  assert.deepEqual(ollama.sampling, { temperature: 0, seed: 42 });
+  const custom = resolveLlm({
+    provider: 'custom', baseUrl: 'https://custom.example/v1', model: 'm',
+  });
+  assert.equal(custom.maxTokensField, 'max_tokens');
+  assert.deepEqual(custom.sampling, {});
+
   const unconfigured = resolveLlm({ provider: 'custom', baseUrl: 'ftp://x', model: 'm' });
   assert.equal(unconfigured.configured, false);
   assert.ok(unconfigured.error);
@@ -127,6 +144,53 @@ test('validateModelSettings / resolveLlm handle local and custom providers', () 
   });
   assert.equal('apiKey' in pub, false);
   assert.equal(publicModelSettings({ provider: 'local' }).hasApiKey, false);
+});
+
+test('saved API keys are only reused for the endpoint they belong to', () => {
+  const stored = {
+    storedKey: 'sk-saved',
+    storedBaseUrl: 'https://opencode.ai/inference/go/openai/v1',
+  };
+  assert.equal(resolveProbeKey({
+    ...stored,
+    explicitKey: ' sk-new ',
+    targetBaseUrl: 'https://api.openai.com/v1',
+  }), 'sk-new');
+  assert.equal(resolveProbeKey({
+    ...stored,
+    explicitKey: null,
+    targetBaseUrl: 'https://opencode.ai/inference/go/openai/v1',
+  }), 'sk-saved');
+  assert.equal(resolveProbeKey({
+    ...stored,
+    explicitKey: null,
+    targetBaseUrl: 'https://api.openai.com/v1',
+  }), '');
+  assert.equal(resolveProbeKey({
+    ...stored,
+    explicitKey: null,
+    targetBaseUrl: 'https://opencode.ai/inference/go/openai/v1/',
+  }), 'sk-saved');
+
+  assert.deepEqual(resolveSavedKey({
+    explicitKey: ' sk-typed ',
+    storedKey: 'sk-saved',
+    prevBaseUrl: 'https://a.example/v1',
+    nextBaseUrl: 'https://b.example/v1',
+  }), { key: 'sk-typed', patch: 'sk-typed' });
+  const kept = resolveSavedKey({
+    explicitKey: null,
+    storedKey: 'sk-env',
+    prevBaseUrl: 'https://a.example/v1',
+    nextBaseUrl: 'https://a.example/v1/',
+  });
+  assert.deepEqual(kept, { key: 'sk-env', patch: undefined });
+  assert.deepEqual(resolveSavedKey({
+    explicitKey: null,
+    storedKey: 'sk-env',
+    prevBaseUrl: 'https://a.example/v1',
+    nextBaseUrl: 'https://b.example/v1',
+  }), { key: '', patch: '' });
 });
 
 test('listRemoteModels and testRemoteConnection talk to a custom endpoint', async () => {
@@ -273,6 +337,59 @@ test('chatCompletion and chatCompletionStream send model + API key', async () =>
   } finally {
     await stopServer(srv);
   }
+});
+
+test('chat requests use provider sampling defaults and token-limit field', async () => {
+  const seen = [];
+  const { srv, baseUrl } = await startServer(async (req, res) => {
+    const body = await readBody(req);
+    seen.push(JSON.parse(body));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }));
+  });
+  try {
+    await chatCompletionStream(baseUrl, [{ role: 'user', content: 'hi' }], {
+      model: 'openai-model',
+      maxTokens: 12,
+      maxTokensField: 'max_completion_tokens',
+      sampling: {},
+      includeUsage: false,
+    });
+    assert.equal(seen[0].max_completion_tokens, 12);
+    assert.equal('max_tokens' in seen[0], false);
+    assert.equal('temperature' in seen[0], false);
+    assert.equal('seed' in seen[0], false);
+
+    await chatCompletionStream(baseUrl, [{ role: 'user', content: 'hi' }], {
+      model: 'ollama-model',
+      maxTokens: 12,
+      sampling: { temperature: 0, seed: 42 },
+      includeUsage: false,
+    });
+    assert.equal(seen[1].temperature, 0);
+    assert.equal(seen[1].seed, 42);
+    assert.equal(seen[1].max_tokens, 12);
+  } finally {
+    await stopServer(srv);
+  }
+});
+
+test('testRemoteConnection uses the preset token-limit field and omits defaults', async () => {
+  let body;
+  const fakeFetch = async (_url, init) => {
+    body = JSON.parse(init.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const res = await testRemoteConnection({
+    baseUrl: 'https://api.openai.com', model: 'gpt-test', fetchImpl: fakeFetch,
+  });
+  assert.equal(res.ok, true);
+  assert.equal(body.max_completion_tokens, 4);
+  assert.equal('max_tokens' in body, false);
+  assert.equal('temperature' in body, false);
+  assert.equal('seed' in body, false);
 });
 
 test('chatCompletionStream falls back to a plain JSON response', async () => {

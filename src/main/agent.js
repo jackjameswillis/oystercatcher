@@ -170,12 +170,21 @@ export class Agent extends EventEmitter {
   _chatTarget() {
     const llm = resolveLlm(this.cfg.model);
     if (llm.provider === 'custom') {
-      const options = { model: llm.model, apiKey: llm.apiKey, includeUsage: false };
+      const options = {
+        model: llm.model,
+        apiKey: llm.apiKey,
+        includeUsage: false,
+        maxTokensField: llm.maxTokensField,
+        sampling: llm.sampling,
+      };
       // OpenCode Go/Console ask for a stable session id per conversation.
       if (isOpencodeEndpoint(llm.baseUrl)) options.sessionId = `ses_${this.sessions.id}`;
       return { baseUrl: llm.baseUrl, options };
     }
-    return { baseUrl: this.sup.baseUrl, options: {} };
+    return {
+      baseUrl: this.sup.baseUrl,
+      options: { maxTokensField: llm.maxTokensField, sampling: llm.sampling },
+    };
   }
 
   // Pre-warm llama-server's prompt cache with the exact system prompt + tool
@@ -193,8 +202,7 @@ export class Agent extends EventEmitter {
         { role: 'user', content: 'Hello' },
       ], {
         maxTokens: 1,
-        temperature: 0,
-        seed: 42,
+        sampling: { temperature: 0, seed: 42 },
         tools: [this.bashTool],
         toolChoice: 'auto',
       });
@@ -389,8 +397,6 @@ export class Agent extends EventEmitter {
           ...local,
         ], {
           maxTokens,
-          temperature: 0,
-          seed: 42,
           signal: abort.signal,
           tools: [this.bashTool],
           toolChoice: 'auto',

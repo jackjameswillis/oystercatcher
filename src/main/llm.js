@@ -13,34 +13,55 @@ export const DEFAULT_MODEL_SETTINGS = {
 
 // Known OpenAI-compatible providers. The settings UI uses these to auto-fill
 // the endpoint URL (and to decide whether /models can be fetched without a key).
+//
+// `sampling` holds provider-specific chat-completion defaults (sent as-is in
+// the request body). An empty object means "omit sampling fields and let the
+// endpoint/model use its own defaults" — important for providers whose models
+// reject llama.cpp-style values like temperature=0 or seed.
+// `maxTokensField` selects the token-limit parameter name for that provider.
 export const PROVIDER_PRESETS = [
   {
     id: 'opencode-go',
     label: 'OpenCode Go',
     baseUrl: 'https://opencode.ai/inference/go/openai/v1',
     publicModels: true,
+    sampling: {},
   },
   {
     id: 'opencode-console',
     label: 'OpenCode Console (pay-as-you-go)',
     baseUrl: 'https://opencode.ai/inference/openai/v1',
     publicModels: true,
+    sampling: {},
   },
-  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
-  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    sampling: {},
+    maxTokensField: 'max_completion_tokens',
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    sampling: {},
+  },
   {
     id: 'ollama',
     label: 'Ollama (local)',
     baseUrl: 'http://localhost:11434/v1',
     publicModels: true,
+    sampling: { temperature: 0, seed: 42 },
   },
   {
     id: 'lmstudio',
     label: 'LM Studio (local)',
     baseUrl: 'http://localhost:1234/v1',
     publicModels: true,
+    sampling: { temperature: 0, seed: 42 },
   },
-  { id: 'custom', label: 'Custom endpoint…', baseUrl: '' },
+  { id: 'custom', label: 'Custom endpoint…', baseUrl: '', sampling: {} },
 ];
 
 // Normalize a base URL to the OpenAI SDK convention: keep path, strip trailing
@@ -160,12 +181,16 @@ export function resolveLlm(modelSettings) {
         apiKey: '',
       };
     }
+    const preset = findPresetByBaseUrl(v.value.baseUrl);
     return {
       provider: 'custom',
       configured: true,
       baseUrl: v.value.baseUrl,
       model: v.value.model,
       apiKey: typeof modelSettings?.apiKey === 'string' ? modelSettings.apiKey.trim() : '',
+      presetId: preset?.id ?? 'custom',
+      sampling: { ...(preset?.sampling ?? {}) },
+      maxTokensField: preset?.maxTokensField ?? 'max_tokens',
     };
   }
   return {
@@ -174,6 +199,8 @@ export function resolveLlm(modelSettings) {
     baseUrl: null,
     model: LOCAL_MODEL_ALIAS,
     apiKey: '',
+    sampling: { temperature: 0, seed: 42 },
+    maxTokensField: 'max_tokens',
   };
 }
 
@@ -186,6 +213,36 @@ export function publicModelSettings(model) {
     model: typeof model?.model === 'string' ? model.model : '',
     hasApiKey: typeof model?.apiKey === 'string' && model.apiKey.trim().length > 0,
   };
+}
+
+// Key to attach to a probe/list request. An explicit (typed) key wins; an
+// untouched key is reused only when the target URL is the same endpoint it was
+// stored for, so a saved key is never sent to a different host.
+export function resolveProbeKey({
+  explicitKey = null, storedKey = '', storedBaseUrl = '', targetBaseUrl = '',
+} = {}) {
+  if (typeof explicitKey === 'string') return explicitKey.trim();
+  const stored = normalizeBaseUrl(storedBaseUrl);
+  const target = normalizeBaseUrl(targetBaseUrl);
+  if (!stored || !target || stored !== target) return '';
+  return String(storedKey ?? '').trim();
+}
+
+// Key handling for a model settings save. An explicit key (string) sets or
+// clears it. An untouched key (null) is kept only while the endpoint URL is
+// unchanged; the returned `patch` is undefined in that case so an env-provided
+// key is never written to settings.json, while the existing persisted value is
+// preserved by the settings merge.
+export function resolveSavedKey({
+  explicitKey = null, storedKey = '', prevBaseUrl = '', nextBaseUrl = '',
+} = {}) {
+  if (typeof explicitKey === 'string') {
+    const key = explicitKey.trim();
+    return { key, patch: key };
+  }
+  const sameEndpoint = normalizeBaseUrl(prevBaseUrl) === normalizeBaseUrl(nextBaseUrl);
+  if (sameEndpoint) return { key: String(storedKey ?? ''), patch: undefined };
+  return { key: '', patch: '' };
 }
 
 // Returns [{ id, label }] for chat models the endpoint lists. Non-chat models
@@ -233,6 +290,8 @@ export async function testRemoteConnection({
   const url = chatCompletionsUrl(baseUrl);
   if (!url) return { ok: false, message: 'Enter a valid http(s) URL.' };
   if (!model) return { ok: false, message: 'Model name is required.' };
+  const preset = findPresetByBaseUrl(baseUrl);
+  const maxTokensField = preset?.maxTokensField ?? 'max_tokens';
   const t0 = Date.now();
   const sessionId = isOpencodeEndpoint(baseUrl)
     ? `ses_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`
@@ -246,10 +305,10 @@ export async function testRemoteConnection({
         ...requestHeaders(apiKey, { sessionId }),
       },
       body: JSON.stringify({
+        ...(preset?.sampling ?? {}),
         model,
         messages: [{ role: 'user', content: 'Reply with OK.' }],
-        max_tokens: 4,
-        temperature: 0,
+        [maxTokensField]: 4,
         stream: false,
       }),
       signal: AbortSignal.timeout(timeoutMs),

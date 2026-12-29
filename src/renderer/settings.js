@@ -6,7 +6,7 @@ import {
   keyEventToAccelerator, modifiersFromEvent,
 } from '../helpers/accelerators.mjs';
 import {
-  PROVIDER_PRESETS, findPresetByBaseUrl, validateBaseUrl,
+  PROVIDER_PRESETS, findPresetByBaseUrl, validateBaseUrl, normalizeBaseUrl,
 } from '../main/llm.js';
 
 const api = window.oy;
@@ -55,6 +55,7 @@ let presetId = 'custom';
 let modelList = []; // [{ id, label }]
 let manualModel = false;
 let modelHasKey = false;
+let savedBaseUrl = '';
 let apiKeyDraft = '';
 let apiKeyDirty = false;
 let modelErrors = {};
@@ -166,8 +167,28 @@ function cancelModelFetch() {
   fetching = false;
 }
 
+function keyAppliesToCurrentEndpoint() {
+  if (!modelHasKey || !savedBaseUrl) return false;
+  return normalizeBaseUrl(modelDraft.baseUrl) === normalizeBaseUrl(savedBaseUrl);
+}
+
 function effectiveKeyPresent() {
-  return apiKeyDirty ? apiKeyDraft.trim().length > 0 : modelHasKey;
+  return apiKeyDirty
+    ? apiKeyDraft.trim().length > 0
+    : keyAppliesToCurrentEndpoint();
+}
+
+function clearKeyDraft() {
+  apiKeyDraft = '';
+  apiKeyDirty = false;
+  modelKey.value = '';
+}
+
+function resetEndpointSelection() {
+  modelList = [];
+  modelSelect.dataset.sig = '';
+  manualModel = false;
+  modelDraft.model = '';
 }
 
 function presetForUrl(raw) {
@@ -250,11 +271,10 @@ async function loadModels() {
     } else {
       manualModel = false;
       const ids = modelList.map((m) => m.id);
-      if (!modelDraft.model.trim()) {
+      const current = modelDraft.model.trim();
+      if (!current || !ids.includes(current)) {
         modelDraft.model = ids[0];
         showStatus('ok', `Found ${ids.length} models — picked ${ids[0]}.`);
-      } else if (!ids.includes(modelDraft.model.trim())) {
-        showStatus('ok', `Found ${ids.length} models.`);
       } else {
         showStatus('ok', `Found ${ids.length} model${ids.length === 1 ? '' : 's'}.`);
       }
@@ -346,7 +366,9 @@ function render() {
   modelName.classList.toggle('invalid', !!modelErrors.model);
   modelKey.classList.toggle('invalid', !!modelErrors.apiKey);
   modelKey.placeholder = modelHasKey && !apiKeyDirty
-    ? 'Saved (hidden) — type to replace, Clear to remove'
+    ? (keyAppliesToCurrentEndpoint()
+      ? 'Saved (hidden) — type to replace, Clear to remove'
+      : 'Saved key is for a different endpoint — enter a key')
     : 'Optional — local servers usually need none';
   clearKeyBtn.hidden = !(modelHasKey || apiKeyDirty || apiKeyDraft);
 
@@ -492,24 +514,24 @@ presetSelect.addEventListener('change', () => {
   }
   modelDraft.baseUrl = preset.baseUrl;
   modelUrl.value = preset.baseUrl;
-  modelList = [];
-  modelSelect.dataset.sig = '';
-  manualModel = false;
+  resetEndpointSelection();
+  clearKeyDraft();
   render();
   scheduleAutoFetch(0);
 });
 
 modelUrl.addEventListener('input', () => {
+  const prevBase = normalizeBaseUrl(modelDraft.baseUrl);
   modelDraft.baseUrl = modelUrl.value;
+  const nextBase = normalizeBaseUrl(modelUrl.value);
   setModelError('baseUrl', '');
   const found = presetForUrl(modelUrl.value);
   const nextPreset = found ? found.id : 'custom';
-  if (nextPreset !== presetId) {
-    presetId = nextPreset;
-    modelList = [];
-    modelSelect.dataset.sig = '';
-    manualModel = false;
+  if (nextBase !== prevBase) {
+    resetEndpointSelection();
+    clearKeyDraft();
   }
+  if (nextPreset !== presetId) presetId = nextPreset;
   cancelModelFetch();
   render();
   scheduleAutoFetch();
@@ -637,6 +659,7 @@ api.on('settings:state', (s) => {
     model: typeof m.model === 'string' ? m.model : '',
   };
   presetId = findPresetByBaseUrl(modelDraft.baseUrl)?.id ?? 'custom';
+  savedBaseUrl = typeof m.baseUrl === 'string' ? m.baseUrl : '';
   modelHasKey = !!m.hasApiKey;
   apiKeyDraft = '';
   apiKeyDirty = false;
@@ -661,6 +684,7 @@ api.on('settings:result', (res) => {
     state.hotkeys = { ...res.hotkeys };
     draft = { ...res.hotkeys };
     if (res.model) {
+      state.model = res.model;
       modelHasKey = !!res.model.hasApiKey;
       modelDraft = {
         provider: res.model.provider === 'custom' ? 'custom' : 'local',
@@ -668,6 +692,7 @@ api.on('settings:result', (res) => {
         model: res.model.model ?? '',
       };
       presetId = findPresetByBaseUrl(modelDraft.baseUrl)?.id ?? 'custom';
+      savedBaseUrl = res.model.baseUrl ?? '';
       apiKeyDraft = '';
       apiKeyDirty = false;
     }

@@ -25,6 +25,13 @@ const HYPR_KEY_NAMES = {
   ';': 'SEMICOLON', '=': 'EQUAL', ',': 'COMMA', '-': 'MINUS', '.': 'PERIOD',
   '/': 'SLASH', '`': 'GRAVE', '[': 'BRACKETLEFT', '\\': 'BACKSLASH',
   ']': 'BRACKETRIGHT', "'": 'APOSTROPHE',
+  capslock: 'CAPS_LOCK', numlock: 'NUM_LOCK', scrolllock: 'SCROLL_LOCK',
+  numdec: 'KP_DECIMAL', numadd: 'KP_ADD', numsub: 'KP_SUBTRACT',
+  nummult: 'KP_MULTIPLY', numdiv: 'KP_DIVIDE',
+  volumeup: 'XF86AUDIORAISEVOLUME', volumedown: 'XF86AUDIOLOWERVOLUME',
+  volumemute: 'XF86AUDIOMUTE', medianexttrack: 'XF86AUDIONEXT',
+  mediaprevioustrack: 'XF86AUDIOPREV', mediastop: 'XF86AUDIOSTOP',
+  mediaplaypause: 'XF86AUDIOPLAY',
 };
 
 // Hyprland modifier bitmask (SHIFT=1, CAPS=2, CTRL=4, ALT=8, SUPER=64).
@@ -48,7 +55,7 @@ const MOD_TOKENS = {
 export function acceleratorToHyprBind(accel) {
   if (typeof accel !== 'string' || !accel.trim()) return null;
   const parts = accel.split('+').map((p) => p.trim()).filter(Boolean);
-  if (parts.length < 2) return null;
+  if (!parts.length) return null;
   const rawKey = parts.pop();
   const mods = [];
   let modmask = 0;
@@ -63,8 +70,8 @@ export function acceleratorToHyprBind(accel) {
   let key;
   if (/^[a-z0-9]$/i.test(rawKey)) key = rawKey.toUpperCase();
   else if (/^f(?:[1-9]|1[0-9]|2[0-4])$/i.test(rawKey)) key = rawKey.toUpperCase();
-  else if (HYPR_KEY_NAMES[rawKey]) key = HYPR_KEY_NAMES[rawKey];
-  else return null;
+  else key = HYPR_KEY_NAMES[rawKey] ?? HYPR_KEY_NAMES[rawKey.toLowerCase()];
+  if (!key) return null;
   return { keys: [...mods, key].join(' + '), modmask, key };
 }
 
@@ -174,6 +181,7 @@ export class HyprlandHotkeys {
   // event loop must stay free to service D-Bus) for newly registered shortcuts
   // to show up in `hyprctl globalshortcuts`.
   async sync(hotkeys, { labels = {}, portalTimeoutMs = 2500 } = {}) {
+    if (this.disposed) return [];
     this._unbindActive();
     const failures = [];
     let portalShortcuts;
@@ -232,6 +240,7 @@ export class HyprlandHotkeys {
       } catch { /* keep polling until the deadline */ }
       lookup();
     }
+    if (this.disposed) return [];
 
     const next = [];
     for (const item of planned) {

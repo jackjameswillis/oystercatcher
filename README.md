@@ -191,7 +191,12 @@ take precedence over env).
   `<baseUrl>/chat/completions` with `Authorization: Bearer <key>` only when a key is set,
   a `User-Agent: Oystercatcher/0.1.0` (and `x-opencode-session: ses_<session-id>` on
   OpenCode endpoints, as OpenCode Go asks for), streaming SSE (plain JSON replies are
-  also accepted), with the same `bash` tool schema. While a custom endpoint is selected
+  also accepted), with the same `bash` tool schema. Requests use the selected provider
+  preset's sampling defaults (Ollama/LM Studio use `temperature: 0` + `seed: 42`; the
+  remote presets and custom endpoints omit sampling fields so the provider/model defaults
+  apply, and OpenAI uses `max_completion_tokens`). A saved API key is only reused for the
+  endpoint URL it was saved for; switching endpoints requires re-entering it. While a
+  custom endpoint is selected
   the bundled llama-server is **not started** (saves ~1.4 GB RAM and the cold start);
   switching back to *Local model* starts it again without restarting the app. Transcripts
   and tool results are sent to the endpoint, and the model can still invoke the local

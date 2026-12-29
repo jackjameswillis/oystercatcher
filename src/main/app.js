@@ -17,8 +17,8 @@ import { AudioHost } from './audiohost.js';
 import { Transcriber } from './transcriber.js';
 import { DESKTOP_FILE, ensureDesktopEntry } from './desktopentry.js';
 import {
-  resolveLlm, publicModelSettings, validateModelSettings,
-  listRemoteModels, testRemoteConnection,
+  resolveLlm, publicModelSettings, validateModelSettings, normalizeBaseUrl,
+  resolveProbeKey, resolveSavedKey, listRemoteModels, testRemoteConnection,
 } from './llm.js';
 
 // GNOME Wayland binds globalShortcut via the XDG GlobalShortcuts portal, which
@@ -45,6 +45,8 @@ let toast = null;
 let settingsWindow = null;
 let hyprland = null;
 let localServerPromise = null;
+let quitting = false;
+let applyHotkeysChain = Promise.resolve();
 
 // Start the bundled llama-server unless a custom endpoint is configured.
 function ensureLocalServer() {
@@ -147,20 +149,25 @@ async function main() {
     hyprland = new HyprlandHotkeys();
     console.log('[oystercatcher] Hyprland detected: bridging global shortcuts to keybinds');
   }
-  const applyHotkeys = async (hotkeys, onError) => {
-    const failures = registerHotkeys({ hotkeys, ...hotkeyHandlers });
-    if (hyprland) {
-      // Only pass shortcuts the portal accepted; the bridge unbinds the previous
-      // set first and reports its own failures (conflicts, unsupported keys).
-      const ok = {};
-      const failed = new Set(failures.map((f) => f.name));
-      for (const name of HOTKEY_NAMES) {
-        if (!failed.has(name)) ok[name] = hotkeys?.[name] ?? '';
+  const applyHotkeys = (hotkeys, onError) => {
+    const run = applyHotkeysChain.then(async () => {
+      if (quitting) return [];
+      const failures = registerHotkeys({ hotkeys, ...hotkeyHandlers });
+      if (hyprland) {
+        // Only pass shortcuts the portal accepted; the bridge unbinds the previous
+        // set first and reports its own failures (conflicts, unsupported keys).
+        const ok = {};
+        const failed = new Set(failures.map((f) => f.name));
+        for (const name of HOTKEY_NAMES) {
+          if (!failed.has(name)) ok[name] = hotkeys?.[name] ?? '';
+        }
+        failures.push(...await hyprland.sync(ok, { labels: HOTKEY_LABELS }));
       }
-      failures.push(...await hyprland.sync(ok, { labels: HOTKEY_LABELS }));
-    }
-    if (onError) for (const f of failures) onError(f.message);
-    return failures;
+      if (onError) for (const f of failures) onError(f.message);
+      return failures;
+    });
+    applyHotkeysChain = run.catch(() => {});
+    return run;
   };
   await applyHotkeys(cfg.hotkeys, (msg) =>
     toast.show({ kind: 'error', title: 'Hotkey error', body: msg, ttl: 10000 }));
@@ -177,11 +184,16 @@ async function main() {
     getDefaults: () => defaultHotkeys(cfg.platform),
     getModel: () => publicModelSettings(cfg.model),
     onProbeModel: async ({ model, apiKey, listModels }) => {
-      const key = typeof apiKey === 'string'
-        ? apiKey.trim()
-        : String(cfg.model?.apiKey ?? '').trim();
       const check = validateModelSettings({ ...model, provider: 'custom' });
       if (!check.ok) return { ok: false, message: check.errors[0].message };
+      // Never send the stored key to a different endpoint. Only reuse it when
+      // the probe URL normalises to the same base URL it was saved for.
+      const key = resolveProbeKey({
+        explicitKey: apiKey,
+        storedKey: cfg.model?.apiKey,
+        storedBaseUrl: cfg.model?.baseUrl,
+        targetBaseUrl: check.value.baseUrl,
+      });
       if (listModels) {
         try {
           const models = await listRemoteModels({
@@ -207,8 +219,22 @@ async function main() {
           errors: failures.map((f) => ({ name: f.name, message: f.message })),
         };
       }
-      // apiKey === null means "keep the stored key"; a string sets/clears it.
-      const nextKey = apiKey === null ? String(cfg.model?.apiKey ?? '') : apiKey.trim();
+      // apiKey === null means the user didn't edit the key: keep it only if the
+      // endpoint is unchanged. Never write an env-provided key to settings.json;
+      // when unchanged, omitting apiKey from the patch preserves any key that
+      // was already persisted there.
+      const prevBase = normalizeBaseUrl(cfg.model?.baseUrl);
+      const nextBase = normalizeBaseUrl(model.baseUrl);
+      const prevProvider = cfg.model?.provider === 'custom' ? 'custom' : 'local';
+      const modelChanged = model.provider !== prevProvider
+        || nextBase !== prevBase
+        || model.model !== String(cfg.model?.model ?? '').trim();
+      const { key: nextKey, patch: keyPatch } = resolveSavedKey({
+        explicitKey: apiKey,
+        storedKey: cfg.model?.apiKey,
+        prevBaseUrl: cfg.model?.baseUrl,
+        nextBaseUrl: model.baseUrl,
+      });
       const nextModel = {
         provider: model.provider,
         baseUrl: model.baseUrl,
@@ -216,8 +242,17 @@ async function main() {
         apiKey: nextKey,
       };
       const nextLlm = resolveLlm(nextModel);
+      const settingsPatch = { hotkeys };
+      if (modelChanged || apiKey !== null) {
+        settingsPatch.model = {
+          provider: model.provider,
+          baseUrl: model.baseUrl,
+          model: model.model,
+          ...(keyPatch !== undefined ? { apiKey: keyPatch } : {}),
+        };
+      }
       try {
-        saveSettings(cfg.settingsPath, { hotkeys, model: nextModel });
+        saveSettings(cfg.settingsPath, settingsPatch);
       } catch (e) {
         await applyHotkeys(cfg.hotkeys);
         return { ok: false, errors: [{ name: '_', message: `Could not write settings: ${e.message}` }] };
@@ -325,7 +360,6 @@ async function main() {
   }
 }
 
-let quitting = false;
 app.on('before-quit', (e) => {
   if (quitting) return;
   quitting = true;
