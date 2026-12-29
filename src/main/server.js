@@ -5,8 +5,11 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import {
+  LOCAL_MODEL_ALIAS, requestHeaders, chatCompletionsUrl,
+} from './llm.js';
 
-const MODEL_ALIAS = 'LFM3-1.7B';
+const MODEL_ALIAS = LOCAL_MODEL_ALIAS;
 
 function isPortFree(host, port) {
   return new Promise((resolve) => {
@@ -166,19 +169,27 @@ export class ServerSupervisor extends EventEmitter {
 // ---- API helpers -----------------------------------------------------------
 
 export async function chatCompletion(baseUrl, messages, {
-  maxTokens = 160, temperature = 0, signal, tools, toolChoice, seed,
+  maxTokens = 160, signal, tools, toolChoice, seed,
+  model = MODEL_ALIAS, apiKey = '', sessionId,
+  maxTokensField = 'max_tokens', sampling,
 } = {}) {
   const payload = {
-    model: MODEL_ALIAS, messages, temperature, max_tokens: maxTokens, stream: false,
+    // Local calls keep the old llama.cpp defaults; providers pass their own
+    // sampling object (including {} to omit sampling fields entirely).
+    ...(sampling ?? { temperature: 0 }),
+    model,
+    messages,
+    [maxTokensField]: maxTokens,
+    stream: false,
   };
   if (tools && tools.length) {
     payload.tools = tools;
     if (toolChoice) payload.tool_choice = toolChoice;
   }
   if (seed !== undefined) payload.seed = seed;
-  const r = await fetch(`${baseUrl}/v1/chat/completions`, {
+  const r = await fetch(chatCompletionsUrl(baseUrl), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...requestHeaders(apiKey, { sessionId }) },
     body: JSON.stringify(payload),
     signal,
   });
@@ -195,28 +206,52 @@ export async function chatCompletion(baseUrl, messages, {
 // Streaming variant: parses llama-server SSE, accumulates content + tool_calls,
 // and calls onContent(accumulatedText) as content deltas arrive.
 export async function chatCompletionStream(baseUrl, messages, {
-  maxTokens = 160, temperature = 0, signal, tools, toolChoice, seed, onContent,
+  maxTokens = 160, signal, tools, toolChoice, onContent,
+  model = MODEL_ALIAS, apiKey = '', includeUsage = true, sessionId,
+  maxTokensField = 'max_tokens', sampling, seed,
 } = {}) {
   const payload = {
-    model: MODEL_ALIAS,
+    // Local calls keep the old llama.cpp defaults; providers pass their own
+    // sampling object (including {} to omit sampling fields entirely).
+    ...(sampling ?? { temperature: 0 }),
+    model,
     messages,
-    temperature,
-    max_tokens: maxTokens,
+    [maxTokensField]: maxTokens,
     stream: true,
-    stream_options: { include_usage: true },
   };
+  if (seed !== undefined) payload.seed = seed;
+  // Some third-party OpenAI-compatible servers reject stream_options.
+  if (includeUsage) payload.stream_options = { include_usage: true };
   if (tools && tools.length) {
     payload.tools = tools;
     if (toolChoice) payload.tool_choice = toolChoice;
   }
-  if (seed !== undefined) payload.seed = seed;
-  const r = await fetch(`${baseUrl}/v1/chat/completions`, {
+  const r = await fetch(chatCompletionsUrl(baseUrl), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...requestHeaders(apiKey, { sessionId }),
+    },
     body: JSON.stringify(payload),
     signal,
   });
   if (!r.ok) throw new Error(`chat ${r.status}: ${(await r.text()).slice(0, 300)}`);
+
+  // Tolerate endpoints that ignore stream:true and reply with a plain JSON body.
+  const ctype = r.headers.get('content-type') || '';
+  if (/application\/json/i.test(ctype) && !/event-stream/i.test(ctype)) {
+    const j = await r.json();
+    const msg = j?.choices?.[0]?.message ?? {};
+    const text = typeof msg.content === 'string' ? msg.content : '';
+    if (text) onContent?.(text);
+    return {
+      text,
+      toolCalls: Array.isArray(msg.tool_calls) && msg.tool_calls.length ? msg.tool_calls : null,
+      timings: j.timings ?? null,
+      usage: j.usage ?? null,
+    };
+  }
 
   const reader = r.body.getReader();
   const decoder = new TextDecoder();

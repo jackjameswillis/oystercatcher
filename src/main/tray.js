@@ -1,5 +1,7 @@
 // Tray bird: swaps pixel-art frames on agent state changes.
 // THINKING alternates closed/open beak; new-session flaps the wings briefly.
+// Clicking the bird opens the settings panel (macOS menu bar, Windows and
+// supported Linux trays); right-click / the tray menu carries the rest.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Tray, Menu, nativeImage } from 'electron';
@@ -31,20 +33,40 @@ const FLAP_TICKS = 12;
 const FLAP_INTERVAL_MS = 140;
 
 export class TrayBird {
-  constructor({ onNewSession, onSimulate, onQuit }) {
+  constructor({ onSettings, onNewSession, onSimulate, onQuit }) {
     this.state = STATE.IDLE;
     this.animTimer = null;
     this.flapTimer = null;
     this.tray = new Tray(this._icon(FRAME[STATE.IDLE]));
     this.tray.setToolTip(TIP[STATE.IDLE]);
-    this.tray.setContextMenu(Menu.buildFromTemplate([
+    this.menu = Menu.buildFromTemplate([
       { label: 'Oystercatcher', enabled: false },
       { type: 'separator' },
+      { label: 'Settings…', click: () => onSettings?.() },
       { label: 'New session', click: onNewSession },
       { label: 'Simulate turn (dev)', click: onSimulate },
       { type: 'separator' },
       { label: 'Quit', click: onQuit },
-    ]));
+    ]);
+    if (process.platform === 'darwin') {
+      // macOS: left-click opens the hotkey panel, right-click shows the menu.
+      // (setContextMenu would make every click open the menu instead.)
+      this.tray.on('click', () => onSettings?.());
+      this.tray.on('right-click', () => this.tray.popUpContextMenu(this.menu));
+    } else {
+      // Linux (AppIndicator) always opens the menu on click; the menu's first
+      // item is Settings…. Windows: right-click menu, left-click panel.
+      this.tray.setContextMenu(this.menu);
+      this.tray.on('click', () => onSettings?.());
+    }
+  }
+
+  getBounds() {
+    try {
+      return this.tray.getBounds();
+    } catch {
+      return null;
+    }
   }
 
   _icon(file) {

@@ -2,17 +2,24 @@
 // Tray bird + global hotkeys + hidden mic host + llama-server supervisor.
 import { app, session, systemPreferences } from 'electron';
 import path from 'node:path';
-import { loadConfig } from './config.js';
+import { loadConfig, saveSettings, defaultHotkeys } from './config.js';
 
 import { ServerSupervisor } from './server.js';
 import { Agent } from './agent.js';
 import { SessionStore } from './sessions.js';
 import { TrayBird } from './tray.js';
+import { SettingsWindow } from './settings.js';
 import { registerHotkeys, unregisterHotkeys } from './hotkeys.js';
+import { HyprlandHotkeys } from './hyprland.js';
+import { HOTKEY_NAMES, HOTKEY_LABELS } from '../helpers/accelerators.mjs';
 import { Toast } from './toast.js';
 import { AudioHost } from './audiohost.js';
 import { Transcriber } from './transcriber.js';
 import { DESKTOP_FILE, ensureDesktopEntry } from './desktopentry.js';
+import {
+  resolveLlm, publicModelSettings, validateModelSettings, normalizeBaseUrl,
+  resolveProbeKey, resolveSavedKey, listRemoteModels, testRemoteConnection,
+} from './llm.js';
 
 // GNOME Wayland binds globalShortcut via the XDG GlobalShortcuts portal, which
 // requires a reverse-DNS app id matching an installed .desktop file. Must be
@@ -35,6 +42,30 @@ let supervisor = null;
 let transcriber = null;
 let agent = null;
 let toast = null;
+let settingsWindow = null;
+let hyprland = null;
+let localServerPromise = null;
+let quitting = false;
+let applyHotkeysChain = Promise.resolve();
+
+// Start the bundled llama-server unless a custom endpoint is configured.
+function ensureLocalServer() {
+  if (resolveLlm(cfg.model).provider === 'custom') return Promise.resolve();
+  if (supervisor.status === 'ready') return Promise.resolve();
+  if (localServerPromise) return localServerPromise;
+  if (supervisor.status === 'starting' || supervisor.status === 'restarting') {
+    return Promise.resolve();
+  }
+  localServerPromise = supervisor.start()
+    .catch((e) => {
+      // A provider switch to a custom endpoint stops the server mid-start.
+      if (resolveLlm(cfg.model).provider !== 'custom') {
+        toast.show({ kind: 'error', title: 'Server start failed', body: e.message, ttl: 12000 });
+      }
+    })
+    .finally(() => { localServerPromise = null; });
+  return localServerPromise;
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -99,6 +130,7 @@ async function main() {
   agent = new Agent({ supervisor, sessions, audioHost, transcriber, toast, cfg });
 
   const tray = new TrayBird({
+    onSettings: () => settingsWindow?.toggle(tray.getBounds()),
     onNewSession: () => agent.newSession(),
     onSimulate: () => agent.simulateTurn(DEFAULT_SIM_WAV),
     onQuit: () => app.quit(),
@@ -106,22 +138,178 @@ async function main() {
   agent.on('state', (s) => tray.setState(s));
   agent.on('new-session', () => tray.flap());
 
-  registerHotkeys({
-    hotkeys: cfg.hotkeys,
+  const hotkeyHandlers = {
     onToggle: () => agent.toggle(),
     onNewSession: () => agent.newSession(),
     onTranscribe: () => agent.transcribeToggle(),
-    onError: (msg) => toast.show({ kind: 'error', title: 'Hotkey error', body: msg, ttl: 10000 }),
+  };
+  // On Hyprland the portal only exposes shortcuts; bind the keys in Hyprland
+  // itself (and drop/re-add them on every change) via the Lua API bridge.
+  if (HyprlandHotkeys.isSupported()) {
+    hyprland = new HyprlandHotkeys();
+    console.log('[oystercatcher] Hyprland detected: bridging global shortcuts to keybinds');
+  }
+  const applyHotkeys = (hotkeys, onError) => {
+    const run = applyHotkeysChain.then(async () => {
+      if (quitting) return [];
+      const failures = registerHotkeys({ hotkeys, ...hotkeyHandlers });
+      if (hyprland) {
+        // Only pass shortcuts the portal accepted; the bridge unbinds the previous
+        // set first and reports its own failures (conflicts, unsupported keys).
+        const ok = {};
+        const failed = new Set(failures.map((f) => f.name));
+        for (const name of HOTKEY_NAMES) {
+          if (!failed.has(name)) ok[name] = hotkeys?.[name] ?? '';
+        }
+        failures.push(...await hyprland.sync(ok, { labels: HOTKEY_LABELS }));
+      }
+      if (onError) for (const f of failures) onError(f.message);
+      return failures;
+    });
+    applyHotkeysChain = run.catch(() => {});
+    return run;
+  };
+  await applyHotkeys(cfg.hotkeys, (msg) =>
+    toast.show({ kind: 'error', title: 'Hotkey error', body: msg, ttl: 10000 }));
+  if (hyprland) {
+    hyprland.watchConfigReload(() => {
+      console.log('[oystercatcher] Hyprland config reloaded: re-applying hotkeys');
+      applyHotkeys(cfg.hotkeys, (msg) => console.warn('[oystercatcher] hotkey re-apply:', msg))
+        .catch((e) => console.warn('[oystercatcher] hotkey re-apply failed:', e.message));
+    });
+  }
+
+  settingsWindow = new SettingsWindow({
+    getHotkeys: () => ({ ...cfg.hotkeys }),
+    getDefaults: () => defaultHotkeys(cfg.platform),
+    getModel: () => publicModelSettings(cfg.model),
+    onProbeModel: async ({ model, apiKey, listModels }) => {
+      const check = validateModelSettings({ ...model, provider: 'custom' });
+      if (!check.ok) return { ok: false, message: check.errors[0].message };
+      // Never send the stored key to a different endpoint. Only reuse it when
+      // the probe URL normalises to the same base URL it was saved for.
+      const key = resolveProbeKey({
+        explicitKey: apiKey,
+        storedKey: cfg.model?.apiKey,
+        storedBaseUrl: cfg.model?.baseUrl,
+        targetBaseUrl: check.value.baseUrl,
+      });
+      if (listModels) {
+        try {
+          const models = await listRemoteModels({
+            baseUrl: check.value.baseUrl, apiKey: key,
+          });
+          return { ok: true, models };
+        } catch (err) {
+          return { ok: false, message: err?.message ?? String(err) };
+        }
+      }
+      return testRemoteConnection({
+        baseUrl: check.value.baseUrl, apiKey: key, model: check.value.model,
+      });
+    },
+    onSave: async ({ hotkeys, model, apiKey }) => {
+      const prevLlm = resolveLlm(cfg.model);
+      // Try the new bindings first; roll back to the previous ones on conflict.
+      const failures = await applyHotkeys(hotkeys);
+      if (failures.length) {
+        await applyHotkeys(cfg.hotkeys);
+        return {
+          ok: false,
+          errors: failures.map((f) => ({ name: f.name, message: f.message })),
+        };
+      }
+      // apiKey === null means the user didn't edit the key: keep it only if the
+      // endpoint is unchanged. Never write an env-provided key to settings.json;
+      // when unchanged, omitting apiKey from the patch preserves any key that
+      // was already persisted there.
+      const prevBase = normalizeBaseUrl(cfg.model?.baseUrl);
+      const nextBase = normalizeBaseUrl(model.baseUrl);
+      const prevProvider = cfg.model?.provider === 'custom' ? 'custom' : 'local';
+      const modelChanged = model.provider !== prevProvider
+        || nextBase !== prevBase
+        || model.model !== String(cfg.model?.model ?? '').trim();
+      const { key: nextKey, patch: keyPatch } = resolveSavedKey({
+        explicitKey: apiKey,
+        storedKey: cfg.model?.apiKey,
+        prevBaseUrl: cfg.model?.baseUrl,
+        nextBaseUrl: model.baseUrl,
+      });
+      const nextModel = {
+        provider: model.provider,
+        baseUrl: model.baseUrl,
+        model: model.model,
+        apiKey: nextKey,
+      };
+      const nextLlm = resolveLlm(nextModel);
+      const settingsPatch = { hotkeys };
+      if (modelChanged || apiKey !== null) {
+        settingsPatch.model = {
+          provider: model.provider,
+          baseUrl: model.baseUrl,
+          model: model.model,
+          ...(keyPatch !== undefined ? { apiKey: keyPatch } : {}),
+        };
+      }
+      try {
+        saveSettings(cfg.settingsPath, settingsPatch);
+      } catch (e) {
+        await applyHotkeys(cfg.hotkeys);
+        return { ok: false, errors: [{ name: '_', message: `Could not write settings: ${e.message}` }] };
+      }
+      cfg.hotkeys = { ...cfg.hotkeys, ...hotkeys };
+      cfg.model = nextModel;
+      if (prevLlm.provider !== 'custom' && nextLlm.provider === 'custom') {
+        await supervisor.stop();
+        console.log(`[oystercatcher] model provider: custom ${nextLlm.model} @ ${nextLlm.baseUrl}`);
+      } else if (prevLlm.provider === 'custom' && nextLlm.provider === 'local') {
+        console.log(`[oystercatcher] model provider: local ${nextLlm.model}`);
+        ensureLocalServer();
+      } else if (nextLlm.provider === 'custom') {
+        console.log(`[oystercatcher] model provider: custom ${nextLlm.model} @ ${nextLlm.baseUrl}`);
+      }
+      const modelInfo = nextLlm.provider === 'custom'
+        ? `${nextLlm.model} @ ${nextLlm.baseUrl}`
+        : `local ${nextLlm.model}`;
+      toast.show({
+        kind: 'info',
+        title: 'Settings saved',
+        body: `${modelInfo} · ${cfg.hotkeys.toggle || 'not set'} talk · ` +
+          `${cfg.hotkeys.newSession || 'not set'} new session · ` +
+          `${cfg.hotkeys.transcribe || 'not set'} transcribe`,
+        ttl: 7000,
+      });
+      return { ok: true, hotkeys: { ...cfg.hotkeys }, model: publicModelSettings(cfg.model) };
+    },
   });
 
-  console.log(`[oystercatcher] config: platform=${cfg.platform} audit=${cfg.auditLogPath}`);
+  // Dev mode: `electron . --settings` opens the settings panel at startup
+  // (otherwise click the tray bird or use the tray menu's Settings… item).
+  if (process.argv.includes('--settings')) settingsWindow.show(tray.getBounds());
+
+  const llm = resolveLlm(cfg.model);
+  console.log(
+    `[oystercatcher] config: platform=${cfg.platform} audit=${cfg.auditLogPath} ` +
+    `model=${llm.provider === 'custom' ? `${llm.model}@${llm.baseUrl}` : 'local'}`,
+  );
+  if (llm.provider === 'custom') {
+    if (llm.configured) {
+      toast.show({
+        kind: 'info', title: 'Custom model',
+        body: `${llm.model} @ ${llm.baseUrl}`, ttl: 6000,
+      });
+    } else {
+      toast.show({
+        kind: 'error', title: 'Custom model not configured',
+        body: `${llm.error} Open the bird panel → Model.`, ttl: 10000,
+      });
+    }
+  }
   await audioHost.waitForReady(20000);
   console.log('[oystercatcher] audio host ready');
   await asrReady;
 
-  const serverReady = supervisor.start().catch((e) => {
-    toast.show({ kind: 'error', title: 'Server start failed', body: e.message, ttl: 12000 });
-  });
+  const serverReady = ensureLocalServer();
 
   // Dev mode: `electron . --simulate [path/to.wav]` runs one full turn
   // (ASR + text model + toast + bird states) without the mic.
@@ -131,7 +319,10 @@ async function main() {
     const wav = arg && !arg.startsWith('--') ? arg : DEFAULT_SIM_WAV;
     await serverReady;
     await asrReady;
-    if (supervisor.status === 'ready' && transcriber.ready) {
+    const modelReady = resolveLlm(cfg.model).provider === 'custom'
+      ? resolveLlm(cfg.model).configured
+      : supervisor.status === 'ready';
+    if (modelReady && transcriber.ready) {
       console.log(`[oystercatcher] --simulate: ${wav}`);
       await agent.simulateTurn(wav);
     }
@@ -169,12 +360,13 @@ async function main() {
   }
 }
 
-let quitting = false;
 app.on('before-quit', (e) => {
   if (quitting) return;
   quitting = true;
   e.preventDefault();
+  try { hyprland?.dispose(); } catch { /* noop */ }
   unregisterHotkeys();
+  try { settingsWindow?.destroy(); } catch { /* noop */ }
   try { toast?.destroy(); } catch { /* noop */ }
   try { transcriber?.stop(); } catch { /* noop */ }
   Promise.resolve(supervisor?.stop()).finally(() => app.exit(0));

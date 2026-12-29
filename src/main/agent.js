@@ -8,6 +8,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { writeClipboard } from './clipboard.js';
 import { chatCompletion, chatCompletionStream } from './server.js';
+import { resolveLlm, isOpencodeEndpoint } from './llm.js';
 import {
   buildBashTool, runBash, appendAuditLog, maybeBackgroundGuiCommand, isGuiLaunchCommand,
 } from './tools.js';
@@ -150,10 +151,49 @@ export class Agent extends EventEmitter {
     console.log('[oystercatcher] new session');
   }
 
+  // Local llama-server readiness, or a configured custom endpoint.
+  _llmReady() {
+    const llm = resolveLlm(this.cfg.model);
+    if (!llm.configured) {
+      return { ready: false, reason: `Custom model not configured: ${llm.error}` };
+    }
+    if (llm.provider === 'local') {
+      const status = this.sup?.status ?? 'missing';
+      return status === 'ready'
+        ? { ready: true, llm }
+        : { ready: false, reason: `llama-server status: ${status}`, llm };
+    }
+    return { ready: true, llm };
+  }
+
+  // Chat endpoint + request options for the active provider.
+  _chatTarget() {
+    const llm = resolveLlm(this.cfg.model);
+    if (llm.provider === 'custom') {
+      const options = {
+        model: llm.model,
+        apiKey: llm.apiKey,
+        includeUsage: false,
+        maxTokensField: llm.maxTokensField,
+        sampling: llm.sampling,
+      };
+      // OpenCode Go/Console ask for a stable session id per conversation.
+      if (isOpencodeEndpoint(llm.baseUrl)) options.sessionId = `ses_${this.sessions.id}`;
+      return { baseUrl: llm.baseUrl, options };
+    }
+    return {
+      baseUrl: this.sup.baseUrl,
+      options: { maxTokensField: llm.maxTokensField, sampling: llm.sampling },
+    };
+  }
+
   // Pre-warm llama-server's prompt cache with the exact system prompt + tool
   // schema so the first real turn doesn't pay cold prompt processing.
+  // Remote endpoints have no local prompt cache to warm.
   async warmPromptCache() {
-    if (this._warming || !this.sup || this.sup.status !== 'ready') return;
+    if (this._warming) return;
+    if (resolveLlm(this.cfg.model).provider !== 'local') return;
+    if (!this.sup || this.sup.status !== 'ready') return;
     this._warming = true;
     const t0 = Date.now();
     try {
@@ -162,8 +202,7 @@ export class Agent extends EventEmitter {
         { role: 'user', content: 'Hello' },
       ], {
         maxTokens: 1,
-        temperature: 0,
-        seed: 42,
+        sampling: { temperature: 0, seed: 42 },
         tools: [this.bashTool],
         toolChoice: 'auto',
       });
@@ -191,10 +230,12 @@ export class Agent extends EventEmitter {
   // ---- recording ------------------------------------------------------------
   startRecording({ mode = 'turn' } = {}) {
     if (this.state !== STATE.IDLE) return;
-    if (mode !== 'transcribe' && this.sup.status !== 'ready') {
-      this._fail('Model server not ready',
-        `llama-server status: ${this.sup.status}. Try again in a few seconds.`);
-      return;
+    if (mode !== 'transcribe') {
+      const check = this._llmReady();
+      if (!check.ready) {
+        this._fail('Model not ready', `${check.reason}. Try again in a few seconds.`);
+        return;
+      }
     }
     if (!this.transcriber?.ready) {
       this._fail('Transcription not ready',
@@ -350,17 +391,17 @@ export class Agent extends EventEmitter {
             }
           }
         };
-        const r = await chatCompletionStream(this.sup.baseUrl, [
+        const target = this._chatTarget();
+        const r = await chatCompletionStream(target.baseUrl, [
           { role: 'system', content: this.cfg.systemPrompt },
           ...local,
         ], {
           maxTokens,
-          temperature: 0,
-          seed: 42,
           signal: abort.signal,
           tools: [this.bashTool],
           toolChoice: 'auto',
           onContent,
+          ...target.options,
         });
         if (!isCurrent()) return; // interrupted during generation
 

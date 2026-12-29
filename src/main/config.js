@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSystemPrompt } from './prompt.js';
 import { collectInstalledApps, formatAppsHint, pickInstalledApps } from './installedapps.js';
+import { DEFAULT_MODEL_SETTINGS } from './llm.js';
 
 const HOME = os.homedir();
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -137,7 +138,38 @@ export function defaultConfig(opts = {}) {
     maxReplyTokens: 240,
     guiLaunchWaitMs: 1500, // settle delay after auto-backgrounding a GUI app launch
     systemPrompt: SYSTEM_PROMPT,
+    // Text model provider: bundled local model, or a custom OpenAI-compatible
+    // endpoint (URL + optional API key + model name). See llm.js.
+    model: { ...DEFAULT_MODEL_SETTINGS },
   };
+}
+
+// Merge a patch into settings.json (atomic write). `hotkeys` is merged
+// per-key so callers can update or clear one shortcut without dropping the
+// others or any unrelated user settings.
+export function saveSettings(settingsPath, patch) {
+  let existing = {};
+  try {
+    if (fs.existsSync(settingsPath)) {
+      const parsed = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) existing = parsed;
+    }
+  } catch { /* corrupt file: replace it */ }
+  const merged = { ...existing, ...patch };
+  if (patch?.hotkeys && typeof patch.hotkeys === 'object') {
+    merged.hotkeys = { ...(existing.hotkeys || {}), ...patch.hotkeys };
+  }
+  if (patch?.model && typeof patch.model === 'object' && !Array.isArray(patch.model)) {
+    merged.model = { ...(existing.model || {}), ...patch.model };
+  }
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  const tmp = `${settingsPath}.tmp`;
+  // settings.json can contain the custom model's API key: restrict it to the
+  // owner (0600). On Windows the mode bits are ignored by Node.
+  fs.writeFileSync(tmp, `${JSON.stringify(merged, null, 2)}\n`, { mode: 0o600 });
+  try { fs.chmodSync(tmp, 0o600); } catch { /* not supported on this filesystem */ }
+  fs.renameSync(tmp, settingsPath);
+  return merged;
 }
 
 // Precedence: defaults < env overrides < settings.json < explicit overrides.
@@ -156,15 +188,29 @@ export function loadConfig(overrides = {}) {
   }
   if (env.OYSTER_DRAFTER_MODEL) cfg.drafterModelPath = env.OYSTER_DRAFTER_MODEL;
   if (env.OYSTER_DRAFTER_MAX) cfg.drafterMax = Number(env.OYSTER_DRAFTER_MAX);
+  if (env.OYSTER_MODEL_URL) {
+    cfg.model = { ...cfg.model, provider: 'custom', baseUrl: env.OYSTER_MODEL_URL };
+  }
+  if (env.OYSTER_MODEL_NAME) cfg.model = { ...cfg.model, model: env.OYSTER_MODEL_NAME };
+  if (env.OYSTER_MODEL_API_KEY) cfg.model = { ...cfg.model, apiKey: env.OYSTER_MODEL_API_KEY };
+  if (env.OYSTER_MODEL_PROVIDER) {
+    cfg.model = {
+      ...cfg.model,
+      provider: env.OYSTER_MODEL_PROVIDER === 'custom' ? 'custom' : 'local',
+    };
+  }
 
   try {
     if (fs.existsSync(cfg.settingsPath)) {
       const parsed = JSON.parse(fs.readFileSync(cfg.settingsPath, 'utf8'));
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const { hotkeys, ...rest } = parsed;
+        const { hotkeys, model, ...rest } = parsed;
         Object.assign(cfg, rest);
         if (hotkeys && typeof hotkeys === 'object') {
           cfg.hotkeys = { ...cfg.hotkeys, ...hotkeys };
+        }
+        if (model && typeof model === 'object' && !Array.isArray(model)) {
+          cfg.model = { ...cfg.model, ...model };
         }
       }
     }
@@ -175,6 +221,9 @@ export function loadConfig(overrides = {}) {
   const merged = { ...cfg, ...overrides };
   if (overrides.hotkeys && typeof overrides.hotkeys === 'object') {
     merged.hotkeys = { ...cfg.hotkeys, ...overrides.hotkeys };
+  }
+  if (overrides.model && typeof overrides.model === 'object' && !Array.isArray(overrides.model)) {
+    merged.model = { ...cfg.model, ...overrides.model };
   }
   let collectedApps = null;
   const getCollectedApps = () => {

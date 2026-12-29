@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Oystercatcher Settings</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+    body {
+      font: 13px/1.4 system-ui, -apple-system, sans-serif;
+      color: #e8eaed;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    [hidden] { display: none !important; }
+    #card {
+      box-sizing: border-box;
+      margin: 8px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #181a1e;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      -webkit-app-region: drag;
+    }
+    .bird { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
+    .heading { flex: 1; min-width: 0; }
+    h1 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: 0.1px; }
+    .heading p { margin: 1px 0 0; font-size: 11.5px; color: rgba(232, 234, 237, 0.55); }
+    .icon-btn {
+      -webkit-app-region: no-drag;
+      width: 26px; height: 26px;
+      border: 0; border-radius: 7px;
+      background: transparent;
+      color: rgba(232, 234, 237, 0.6);
+      font-size: 13px;
+      cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 3px;
+      margin-bottom: 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .tab {
+      flex: 1;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: rgba(232, 234, 237, 0.62);
+      font: 600 12px system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    .tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .tab.active {
+      color: #fff;
+      background: rgba(76, 139, 245, 0.24);
+      box-shadow: inset 0 0 0 1px rgba(76, 139, 245, 0.45);
+    }
+    #rows { display: flex; flex-direction: column; gap: 7px; }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 2px 10px;
+      padding: 8px 10px 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .field.recording { border-color: rgba(255, 196, 107, 0.55); background: rgba(255, 196, 107, 0.07); }
+    .field.invalid { border-color: rgba(255, 107, 107, 0.65); }
+    .title { font-size: 12.5px; font-weight: 600; }
+    .desc { font-size: 11px; color: rgba(232, 234, 237, 0.52); margin-top: 1px; }
+    .control { display: flex; align-items: center; gap: 4px; }
+    .rec {
+      min-width: 138px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e8eaed;
+      font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .rec:hover { background: rgba(255, 255, 255, 0.11); }
+    .rec.empty { color: rgba(232, 234, 237, 0.38); }
+    .rec.armed { border-color: #ffc46b; color: #ffc46b; background: rgba(255, 196, 107, 0.1); }
+    .clear {
+      width: 24px; height: 26px;
+      border: 0; border-radius: 6px;
+      background: transparent;
+      color: rgba(232, 234, 237, 0.45);
+      font-size: 14px; line-height: 1;
+      cursor: pointer;
+    }
+    .clear:hover { background: rgba(255, 107, 107, 0.15); color: #ff8a8a; }
+    .error { grid-column: 1 / -1; font-size: 11px; color: #ff7b7b; }
+    .error:empty { display: none; }
+    #hint { margin: 10px 2px 0; font-size: 11px; color: rgba(232, 234, 237, 0.48); min-height: 14px; }
+    #model-pane { display: flex; flex-direction: column; gap: 8px; }
+    .choice {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+    }
+    .choice:hover { border-color: rgba(255, 255, 255, 0.14); }
+    .choice.selected { border-color: rgba(76, 139, 245, 0.55); background: rgba(76, 139, 245, 0.08); }
+    .choice input { margin: 2px 0 0; flex: none; accent-color: #4c8bf5; }
+    .choice .title, .choice .desc { display: block; }
+    #custom-fields { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+    .col { display: flex; flex-direction: column; gap: 4px; }
+    .col-label { font-size: 11.5px; font-weight: 600; color: rgba(232, 234, 237, 0.78); }
+    .col-label .optional { font-weight: 400; color: rgba(232, 234, 237, 0.42); margin-left: 4px; }
+    .text-input {
+      box-sizing: border-box;
+      width: 100%;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.25);
+      color: #e8eaed;
+      font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .text-input:focus {
+      border-color: rgba(76, 139, 245, 0.75);
+      box-shadow: 0 0 0 2px rgba(76, 139, 245, 0.18);
+    }
+    .text-input.invalid { border-color: rgba(255, 107, 107, 0.65); }
+    .text-input::placeholder { color: rgba(232, 234, 237, 0.32); }
+    .row-inline { display: flex; gap: 6px; align-items: center; }
+    .row-inline .text-input { flex: 1; min-width: 0; }
+    .select-input {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 26px;
+      background-image: linear-gradient(45deg, transparent 50%, rgba(232, 234, 237, 0.55) 50%),
+        linear-gradient(135deg, rgba(232, 234, 237, 0.55) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 13px, calc(100% - 9px) 13px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      font-family: system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    .select-input option { background: #202329; color: #e8eaed; }
+    .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .link-btn {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: #8ab4ff;
+      font: 500 11px system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    .link-btn:hover:not(:disabled) { text-decoration: underline; }
+    .link-btn:disabled { opacity: 0.4; cursor: default; }
+    .hint-line { font-size: 10.5px; color: rgba(232, 234, 237, 0.45); min-height: 13px; }
+    .hint-line:empty { display: none; }
+    .mini {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e8eaed;
+      font: 500 12px system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+    .mini:disabled { opacity: 0.45; cursor: default; }
+    .model-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .model-note { font-size: 10.5px; color: rgba(232, 234, 237, 0.42); line-height: 1.35; flex: 1; min-width: 140px; }
+    #model-error { font-size: 11px; color: #ff7b7b; }
+    #model-error:empty { display: none; }
+    .status { margin: 8px 2px 0; font-size: 11.5px; min-height: 16px; color: rgba(232, 234, 237, 0.6); }
+    .status.ok { color: #7ee2a8; }
+    .status.err { color: #ff7b7b; }
+    .status.warn { color: #ffc46b; }
+    footer { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    footer .spacer { flex: 1; }
+    .ghost, .primary {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font: 500 12.5px system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    .ghost { background: transparent; color: rgba(232, 234, 237, 0.78); }
+    .ghost:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+    .primary { background: #4c8bf5; border-color: #4c8bf5; color: #fff; font-weight: 600; }
+    .primary:hover { background: #5c97f7; }
+    .primary:disabled, .ghost:disabled { opacity: 0.45; cursor: default; }
+  </style>
+</head>
+<body>
+  <div id="card">
+    <header>
+      <img class="bird" src="../../assets/bird/idle.png" alt="">
+      <div class="heading">
+        <h1>Oystercatcher</h1>
+        <p id="subtitle">Global hotkeys</p>
+      </div>
+      <button id="close" class="icon-btn" type="button" aria-label="Close" title="Close">✕</button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button id="tab-hotkeys" class="tab active" type="button" role="tab" aria-selected="true">Hotkeys</button>
+      <button id="tab-model" class="tab" type="button" role="tab" aria-selected="false">Model</button>
+    </div>
+    <div id="hotkeys-pane" class="pane">
+      <div id="rows"></div>
+      <p id="hint"></p>
+    </div>
+    <div id="model-pane" class="pane" hidden>
+      <label class="choice selected" id="choice-local">
+        <input type="radio" name="provider" value="local" id="provider-local" checked>
+        <span>
+          <span class="title">Local model (bundled)</span>
+          <span class="desc">LFM3-1.7B runs on this computer; nothing is sent anywhere.</span>
+        </span>
+      </label>
+      <label class="choice" id="choice-custom">
+        <input type="radio" name="provider" value="custom" id="provider-custom">
+        <span>
+          <span class="title">Custom OpenAI-compatible endpoint</span>
+          <span class="desc">Use your own URL, API key and model. The local model isn't started.</span>
+        </span>
+      </label>
+      <div id="custom-fields" hidden>
+        <div class="col">
+          <label class="col-label" for="model-preset">Provider</label>
+          <select id="model-preset" class="text-input select-input"></select>
+        </div>
+        <div class="col">
+          <label class="col-label" for="model-url">Endpoint URL</label>
+          <input id="model-url" class="text-input" type="url" placeholder="https://api.openai.com/v1"
+                 spellcheck="false" autocomplete="off">
+        </div>
+        <div class="col">
+          <label class="col-label" for="model-key">API key <span class="optional">optional — stored in settings.json (0600)</span></label>
+          <span class="row-inline">
+            <input id="model-key" class="text-input" type="password"
+                   placeholder="Optional — local servers usually need none"
+                   spellcheck="false" autocomplete="off">
+            <button id="clear-key" class="mini" type="button" title="Clear saved API key" hidden>Clear</button>
+          </span>
+        </div>
+        <div class="col">
+          <div class="label-row">
+            <label class="col-label" for="model-select">Model</label>
+            <button id="toggle-manual" class="link-btn" type="button">Enter manually</button>
+          </div>
+          <span class="row-inline">
+            <select id="model-select" class="text-input select-input"></select>
+            <input id="model-name" class="text-input" type="text"
+                   placeholder="e.g. deepseek-v4.1-flash" spellcheck="false" autocomplete="off" hidden>
+            <button id="fetch-models" class="mini" type="button">Refresh</button>
+          </span>
+          <span id="model-list-hint" class="hint-line"></span>
+        </div>
+        <div class="model-actions">
+          <button id="test-model" class="mini" type="button">Test connection</button>
+          <span class="model-note">Transcripts and tool output go to this endpoint; the bash tool still runs locally.</span>
+        </div>
+        <div class="error" id="model-error" role="alert"></div>
+      </div>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <footer>
+      <button id="reset" class="ghost" type="button">Defaults</button>
+      <span class="spacer"></span>
+      <button id="cancel" class="ghost" type="button">Cancel</button>
+      <button id="save" class="primary" type="button">Save</button>
+    </footer>
+  </div>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>
